@@ -169,6 +169,31 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
   - Tested in `frontend/src/pages/Phase4Pages.test.jsx`.
   - All 47 backend tests and 62 frontend tests passed. Frontend build clean.
 
+### PHASE 1 - Source library in knowledge_base/documents/
+- **Status**: **DONE**
+- **What was built**:
+  - Script `backend/scripts/fetch_sources.py` created to fetch, parse, and clean official articles from MedlinePlus (U.S. National Library of Medicine / NIH, public domain under `https://medlineplus.gov/about/using/usingcontent/`).
+  - Saved 16 plain text reference files in `knowledge_base/documents/` (stripped of navigation, menus, ads, and web scripts):
+    - `staying_hydrated.txt` (3,054 chars - Water in Diet)
+    - `sleep.txt` (9,224 chars - Healthy Sleep)
+    - `high_blood_pressure_basics.txt` (9,567 chars - How to Prevent High Blood Pressure)
+    - `common_cold.txt` (6,803 chars - Common Cold)
+    - `healthy_eating.txt` (8,287 chars - Nutrition)
+    - `managing_stress.txt` (8,962 chars - Stress and Stress Management)
+    - `physical_activity.txt` (11,220 chars - Exercise and Physical Fitness)
+    - `type_2_diabetes_basics.txt` (9,674 chars - Type 2 Diabetes)
+    - `headaches.txt` (5,037 chars - Headache)
+    - `back_pain.txt` (5,640 chars - Back Pain)
+    - `seasonal_flu.txt` (9,025 chars - Flu / Influenza)
+    - `handwashing_and_hygiene.txt` (5,312 chars - Germs and Hygiene)
+    - `vitamins_and_minerals.txt` (10,999 chars - Vitamins)
+    - `healthy_weight.txt` (11,558 chars - Weight Control)
+    - `anxiety_basics.txt` (9,104 chars - Anxiety)
+    - `cholesterol.txt` (6,556 chars - How to Lower Cholesterol)
+  - Created `knowledge_base/sources.csv` with columns: `file,title,publisher,url,date_saved,terms_url`.
+  - Tests verified: Backend 47/47 passed, Frontend 62/62 passed, Frontend build clean.
+
+
 
 
 
