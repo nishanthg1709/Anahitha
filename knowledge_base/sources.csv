@@ -1,17 +1,17 @@
-file,title,publisher,url,date_saved,terms_url
-staying_hydrated.txt,Water in Diet,MedlinePlus,https://medlineplus.gov/ency/article/002471.htm,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-sleep.txt,Healthy Sleep,MedlinePlus,https://medlineplus.gov/healthysleep.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-high_blood_pressure_basics.txt,How to Prevent High Blood Pressure,MedlinePlus,https://medlineplus.gov/howtopreventhighbloodpressure.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-common_cold.txt,Common Cold,MedlinePlus,https://medlineplus.gov/commoncold.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-healthy_eating.txt,Nutrition,MedlinePlus,https://medlineplus.gov/nutrition.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-managing_stress.txt,Stress and Stress Management,MedlinePlus,https://medlineplus.gov/stress.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-physical_activity.txt,Exercise and Physical Fitness,MedlinePlus,https://medlineplus.gov/exerciseandphysicalfitness.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-type_2_diabetes_basics.txt,Type 2 Diabetes,MedlinePlus,https://medlineplus.gov/diabetestype2.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-headaches.txt,Headache,MedlinePlus,https://medlineplus.gov/headache.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-back_pain.txt,Back Pain,MedlinePlus,https://medlineplus.gov/backpain.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-seasonal_flu.txt,Flu (Influenza),MedlinePlus,https://medlineplus.gov/flu.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-handwashing_and_hygiene.txt,Germs and Hygiene,MedlinePlus,https://medlineplus.gov/germsandhygiene.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-vitamins_and_minerals.txt,Vitamins,MedlinePlus,https://medlineplus.gov/ency/article/002399.htm,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-healthy_weight.txt,Weight Control,MedlinePlus,https://medlineplus.gov/weightcontrol.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-anxiety_basics.txt,Anxiety,MedlinePlus,https://medlineplus.gov/anxiety.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
-cholesterol.txt,How to Lower Cholesterol,MedlinePlus,https://medlineplus.gov/howtolowercholesterol.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/
+file,title,publisher,url,date_saved,terms_url,terms
+staying_hydrated.txt,Fluid and Electrolyte Balance,MedlinePlus,https://medlineplus.gov/fluidandelectrolytebalance.html,2026-11-10,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+sleep.txt,Healthy Sleep,MedlinePlus,https://medlineplus.gov/healthysleep.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+high_blood_pressure_basics.txt,How to Prevent High Blood Pressure,MedlinePlus,https://medlineplus.gov/howtopreventhighbloodpressure.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+common_cold.txt,Common Cold,MedlinePlus,https://medlineplus.gov/commoncold.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+healthy_eating.txt,Nutrition,MedlinePlus,https://medlineplus.gov/nutrition.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+managing_stress.txt,Stress and Stress Management,MedlinePlus,https://medlineplus.gov/stress.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+physical_activity.txt,Exercise and Physical Fitness,MedlinePlus,https://medlineplus.gov/exerciseandphysicalfitness.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+type_2_diabetes_basics.txt,Type 2 Diabetes,MedlinePlus,https://medlineplus.gov/diabetestype2.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+headaches.txt,Headache,MedlinePlus,https://medlineplus.gov/headache.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+back_pain.txt,Back Pain,MedlinePlus,https://medlineplus.gov/backpain.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+seasonal_flu.txt,Flu (Influenza),MedlinePlus,https://medlineplus.gov/flu.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+handwashing_and_hygiene.txt,Germs and Hygiene,MedlinePlus,https://medlineplus.gov/germsandhygiene.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+vitamins_and_minerals.txt,Vitamins,MedlinePlus,https://medlineplus.gov/vitamins.html,2026-11-10,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+healthy_weight.txt,Weight Control,MedlinePlus,https://medlineplus.gov/weightcontrol.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+anxiety_basics.txt,Anxiety,MedlinePlus,https://medlineplus.gov/anxiety.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"
+cholesterol.txt,How to Lower Cholesterol,MedlinePlus,https://medlineplus.gov/howtolowercholesterol.html,2026-11-09,https://medlineplus.gov/about/using/usingcontent/,"Public Domain (US Government Work, NLM/NIH)"

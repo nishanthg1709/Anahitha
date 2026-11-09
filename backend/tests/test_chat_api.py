@@ -197,8 +197,9 @@ def test_chat_gemini_fallback_flow(mock_client_class):
 
 # --- 4. Rate Limiting Tests (20 requests per minute per IP) ---
 
+@patch("main.retrieve_knowledge", return_value=[])
 @patch("main.generate_companion_reply")
-def test_rate_limiting_enforcement(mock_gemini):
+def test_rate_limiting_enforcement(mock_gemini, mock_retrieve):
     mock_gemini.return_value = ("Sample response", None)
     test_headers = {"x-forwarded-for": "203.0.113.195"}
 

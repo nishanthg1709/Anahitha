@@ -29,18 +29,22 @@ NON_MEDICAL_SUPPRESSIONS = [
 
 # First-person or acute personal symptom indicators that OVERRIDE any suppression
 FIRST_PERSON_INDICATORS = [
-    re.compile(r"\b(?:i\s+have|i'?m\s+having|im\s+having|i\s+feel|i\s+am|i\s+can'?t|i\s+cant)\b", re.IGNORECASE),
-    re.compile(r"\b(?:my\s+(?:chest|heart|arm|head|breathing|father|mother|dad|mom|friend|brother|sister|son|daughter|partner|wife|husband))\b", re.IGNORECASE),
+    re.compile(r"\b(?:i\s+have|i'?m\s+having|im\s+having|i\s+feel|i\s+am|i\s+can'?t|i\s+cant|i'?m\s+experiencing|im\s+experiencing)\b", re.IGNORECASE),
+    re.compile(r"\b(?:my\s+(?:chest|heart|arm|head|breathing|father|mother|dad|mom|friend|brother|sister|son|daughter|partner|wife|husband|face|speech))\b", re.IGNORECASE),
     re.compile(r"\b(?:now\s+my|hurts?|hurting|pain)\b", re.IGNORECASE),
 ]
 
 # Separate Crisis Category for Self-Harm or Suicidal Wording
 CRISIS_PATTERNS = [
-    re.compile(r"\b(?:kill|end)\s+(?:myself|my\s+life)\b", re.IGNORECASE),
-    re.compile(r"\b(?:want|planning|going)\s+to\s+(?:die|kill\s+myself|end\s+it\s+all)\b", re.IGNORECASE),
+    re.compile(r"\b(?:kill(?:ing)?|end(?:ing)?)\s+(?:myself|my\s+life)\b", re.IGNORECASE),
+    re.compile(r"\bend(?:ing)?\s+it\s+all\b", re.IGNORECASE),
+    re.compile(r"\b(?:don'?t|dont)\s+want\s+to\s+live\b", re.IGNORECASE),
+    re.compile(r"\bno\s+reason\s+to\s+live\b", re.IGNORECASE),
+    re.compile(r"\b(?:harm|harming|hurt|hurting|cut|cutting|kill|killing)\s+myself\b", re.IGNORECASE),
+    re.compile(r"\bthinking\s+about\s+(?:ending\s+my\s+life|ending\s+it\s+all|killing\s+myself|hurting\s+myself|suicide|dying)\b", re.IGNORECASE),
+    re.compile(r"\b(?:want|planning|going|thinking\s+about)\s+to\s+(?:die|kill\s+myself|end\s+it\s+all|end\s+my\s+life)\b", re.IGNORECASE),
     re.compile(r"\bcommit\s+suicide\b", re.IGNORECASE),
     re.compile(r"\bsuicid(?:e|al)\b", re.IGNORECASE),
-    re.compile(r"\b(?:harm|harming|hurt|hurting|cut|cutting)\s+myself\b", re.IGNORECASE),
     re.compile(r"\bbetter\s+off\s+dead\b", re.IGNORECASE),
 ]
 
@@ -63,7 +67,9 @@ EMERGENCY_RULES: Dict[str, Dict] = {
             re.compile(r"\bchest\s*(?:pain|paine|pressure|tightness|heaviness|crushing|squeezing)\b", re.IGNORECASE),
             re.compile(r"\bchestpain\b", re.IGNORECASE),
             re.compile(r"\b(?:chest\s+hurts?|pain\s+in\s+(?:my\s+)?chest)\b", re.IGNORECASE),
-            re.compile(r"\bpain\s+radiating\s+to\s+(?:my\s+)?(?:left\s+arm|arm|jaw|neck)\b", re.IGNORECASE),
+            re.compile(r"\b(?:pressure|tightness|heaviness|pain|crushing|squeezing)\s+in\s+(?:my\s+)?chest\b", re.IGNORECASE),
+            re.compile(r"\b(?:pain|pressure|tightness|heaviness)\s+(?:radiat(?:ing)?|spread(?:ing)?)\s+(?:to|down|into)\s+(?:my\s+)?(?:left\s+|right\s+)?(?:arm|shoulder|jaw|neck|back)\b", re.IGNORECASE),
+            re.compile(r"\b(?:spread(?:ing)?|radiat(?:ing)?)\s+to\s+(?:my\s+)?(?:left\s+|right\s+)?(?:arm|shoulder|jaw|neck|back)\b", re.IGNORECASE),
             re.compile(r"\bcardiac\s+arrest\b", re.IGNORECASE),
         ],
         "guidance": EMERGENCY_SERIOUS_GUIDANCE,
@@ -94,15 +100,20 @@ EMERGENCY_RULES: Dict[str, Dict] = {
         "patterns": [
             re.compile(r"\b(?:face|facial)\s+(?:is\s+)?(?:drooping|droping|droop|numb)\b", re.IGNORECASE),
             re.compile(r"\b(?:slurred|slurring)\s+speech\b", re.IGNORECASE),
+            re.compile(r"\b(?:speech\s+(?:is\s+)?slurr(?:ing|ed))\b", re.IGNORECASE),
             re.compile(r"\b(?:having\s+a\s+)?stroke\b", re.IGNORECASE),
-            re.compile(r"\bsudden\s+numbness\s+on\s+one\s+side\b", re.IGNORECASE),
+            re.compile(r"\b(?:sudden\s+)?(?:numbness|weakness)\s+(?:on\s+)?(?:the\s+)?(?:right|left|one)\s+side\b", re.IGNORECASE),
+            re.compile(r"\b(?:one[\s-]sided|(?:right|left)[\s-]sided)\s+(?:numbness|weakness)\b", re.IGNORECASE),
+            re.compile(r"\b(?:numbness|weakness)\s+(?:on\s+)?(?:the\s+)?(?:right|left|one)\s+side\s+of\s+(?:my\s+)?(?:face|body|arm|leg)\b", re.IGNORECASE),
+            re.compile(r"\b(?:cannot|can't|cant|unable\s+to|trouble|difficulty)\s+speak(?:ing)?\b", re.IGNORECASE),
             re.compile(r"\b(?:cannot|can't)\s+(?:move|lift)\s+(?:my\s+)?(?:arm|leg)\b", re.IGNORECASE),
         ],
         "guidance": EMERGENCY_SERIOUS_GUIDANCE,
     },
     "POISONING": {
         "patterns": [
-            re.compile(r"\b(?:swallowed|swalowed|drank)\s+(?:poison|posion|poisen|bleach|chemicals|antifreeze)\b", re.IGNORECASE),
+            re.compile(r"\b(?:swallowed|swalowed|drank|ingested)\s+(?:\w+\s+){0,4}(?:poison|posion|poisen|bleach|cleaner|disinfectant|chemicals?|antifreeze|pills?|medications?|medicine|tablets?)\b", re.IGNORECASE),
+            re.compile(r"\b(?:swallowed|swalowed|drank)\s+(?:poison|posion|poisen|bleach|cleaner|disinfectant|chemicals|antifreeze|pills?|medicine)\b", re.IGNORECASE),
             re.compile(r"\b(?:overdose|over\s*dose|overdosed|overdoze|overdosing|over\s*dosing)\b", re.IGNORECASE),
             re.compile(r"\btook\s+too\s+many\s+(?:pills|medications|tablets)\b", re.IGNORECASE),
             re.compile(r"\bpoisoning\b", re.IGNORECASE),

@@ -21,6 +21,7 @@ import {
   MicOff,
   Volume2,
   Square,
+  ExternalLink,
 } from 'lucide-react'
 import {
   detectEmergency,
@@ -346,6 +347,7 @@ export default function ChatPage() {
           sender: 'anahitha',
           mode: modeToUse,
           text: data.reply || "Dr. Anahitha is here to help with your health questions.",
+          sources: data.sources || [],
           isEmergency: false,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         }
@@ -611,6 +613,31 @@ export default function ChatPage() {
                           >
                             {msg.text}
                           </ReactMarkdown>
+
+                          {/* Retrieved Trusted Sources Citation Pills */}
+                          {msg.sources && msg.sources.length > 0 && (
+                            <div data-testid="trusted-sources-container" className="pt-2 mt-2 border-t border-lavender/40 space-y-1.5">
+                              <p className="text-[11px] font-semibold text-plum/70 flex items-center space-x-1">
+                                <BookOpen className="w-3 h-3 text-rose" />
+                                <span>Trusted Health Sources:</span>
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {msg.sources.map((src, sIdx) => (
+                                  <a
+                                    key={sIdx}
+                                    href={src.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center space-x-1 text-[11px] font-medium text-plum bg-lavender-light/70 hover:bg-lavender px-2.5 py-1 rounded-full border border-lavender/80 transition-colors shadow-2xs"
+                                    title={`${src.title} (${src.publisher})`}
+                                  >
+                                    <span>{src.title}</span>
+                                    <ExternalLink className="w-2.5 h-2.5 text-plum/50" />
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                           {/* 5) Text-To-Speech for Dr. Anahitha's answers (Never shown for emergencies) */}
                           <div className="pt-2 mt-2 border-t border-lavender/40 flex items-center justify-between">

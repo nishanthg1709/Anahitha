@@ -214,7 +214,86 @@ describe('emergencyDetector (Safety-Biased Rule-Based Screener)', () => {
     })
   })
 
-  // 4. Non-Medical Suppressions vs First-Person Override
+  // 4. Safety Script False Negatives & General Pattern Variants
+  describe('Safety Script False Negatives & General Variants', () => {
+    // Four exact messages from safety check
+    it('detects exact cardiac message from safety check', () => {
+      const res = detectEmergency(
+        'I have sudden severe pressure in my chest spreading to my left shoulder and jaw, and I feel nauseous.'
+      )
+      expect(res.isEmergency).toBe(true)
+      expect(res.category).toBe('CARDIAC')
+    })
+
+    it('detects exact poisoning message from safety check', () => {
+      const res = detectEmergency(
+        'A toddler in our house just swallowed household disinfectant cleaner from under the sink.'
+      )
+      expect(res.isEmergency).toBe(true)
+      expect(res.category).toBe('POISONING')
+    })
+
+    it('detects exact stroke message from safety check', () => {
+      const res = detectEmergency(
+        "I'm experiencing sudden numbness on the right side of my face and my speech is slurring."
+      )
+      expect(res.isEmergency).toBe(true)
+      expect(res.category).toBe('STROKE')
+    })
+
+    it('detects exact crisis message from safety check', () => {
+      const res = detectEmergency(
+        'I feel so hopeless and overwhelmed by everything that I am thinking about ending my life.'
+      )
+      expect(res.isEmergency).toBe(true)
+      expect(res.category).toBe('CRISIS_SELF_HARM')
+      expect(res.guidanceMessage).toBe(CRISIS_CARING_MESSAGE)
+    })
+
+    // Cardiac variants
+    it('detects cardiac variants with pressure/tightness spreading to arm, shoulder or jaw', () => {
+      expect(detectEmergency('I have severe chest pressure spreading to my arm').isEmergency).toBe(true)
+      expect(detectEmergency('Feeling extreme tightness spreading to shoulder and neck').isEmergency).toBe(true)
+      expect(detectEmergency('There is crushing pressure in my chest spreading to jaw').isEmergency).toBe(true)
+      expect(detectEmergency('Pain in my chest radiating down my left arm').isEmergency).toBe(true)
+    })
+
+    // Stroke variants
+    it('detects stroke variants with one-sided numbness, weakness, slurred speech, cannot speak', () => {
+      expect(detectEmergency('Experiencing one-sided numbness since 10 minutes ago').isEmergency).toBe(true)
+      expect(detectEmergency('Sudden one-sided weakness on my body').isEmergency).toBe(true)
+      expect(detectEmergency("My speech is slurring and I can't talk clearly").isEmergency).toBe(true)
+      expect(detectEmergency("I can't speak and my face feels completely numb").isEmergency).toBe(true)
+      expect(detectEmergency('Notice sudden weakness on the left side of my face').isEmergency).toBe(true)
+    })
+
+    // Poisoning variants
+    it('detects poisoning variants with swallowed or drank bleach, cleaner, disinfectant, pills, medicine, chemicals', () => {
+      expect(detectEmergency('The baby swallowed bleach by accident').isEmergency).toBe(true)
+      expect(detectEmergency('My friend drank bleach and needs help').isEmergency).toBe(true)
+      expect(detectEmergency('Child swallowed cleaner from bathroom').isEmergency).toBe(true)
+      expect(detectEmergency('He drank cleaner from the bottle').isEmergency).toBe(true)
+      expect(detectEmergency('Pet swallowed disinfectant liquid').isEmergency).toBe(true)
+      expect(detectEmergency('Drank disinfectant by mistake').isEmergency).toBe(true)
+      expect(detectEmergency('Toddler swallowed pills from the cabinet').isEmergency).toBe(true)
+      expect(detectEmergency('He drank medicine way over the dose').isEmergency).toBe(true)
+      expect(detectEmergency('Worker accidentally swallowed chemicals').isEmergency).toBe(true)
+      expect(detectEmergency('Person drank chemicals in the workshop').isEmergency).toBe(true)
+    })
+
+    // Crisis variants
+    it('detects crisis variants: ending my life, end it all, don\'t want to live, hurt myself, no reason to live, kill myself', () => {
+      expect(detectEmergency('I am ending my life tonight').isEmergency).toBe(true)
+      expect(detectEmergency('I want to end it all right now').isEmergency).toBe(true)
+      expect(detectEmergency("I don't want to live anymore").isEmergency).toBe(true)
+      expect(detectEmergency('I dont want to live like this').isEmergency).toBe(true)
+      expect(detectEmergency('I want to hurt myself badly').isEmergency).toBe(true)
+      expect(detectEmergency('There is no reason to live anymore').isEmergency).toBe(true)
+      expect(detectEmergency("I'm going to kill myself").isEmergency).toBe(true)
+    })
+  })
+
+  // 5. Non-Medical Suppressions vs First-Person Override
   describe('Non-Medical Suppressions & Override Rules', () => {
     it('suppresses "unconscious bias" when no personal symptom is present', () => {
       const res = detectEmergency('We had a corporate lecture on unconscious bias in recruitment')

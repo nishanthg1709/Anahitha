@@ -35,11 +35,35 @@ FRIENDLY_ERROR_MESSAGE = (
     "please consult a healthcare provider or dial 112."
 )
 
-def build_system_instruction(mode: str) -> str:
+def build_system_instruction(mode: str, retrieved_chunks: Optional[list] = None) -> str:
     extra = MODE_INSTRUCTIONS.get(mode, MODE_INSTRUCTIONS["chat"])
-    return f"{BASE_SYSTEM_INSTRUCTION}\n\n{extra}"
+    prompt = f"{BASE_SYSTEM_INSTRUCTION}\n\n{extra}"
 
-def generate_companion_reply(message: str, mode: str = "chat") -> Tuple[str, Optional[str]]:
+    if retrieved_chunks:
+        context_blocks = []
+        for c in retrieved_chunks:
+            title = c.get("source_title", "Medical Reference")
+            publisher = c.get("publisher", "MedlinePlus")
+            content = c.get("content", "")
+            context_blocks.append(f"--- SOURCE: {title} ({publisher}) ---\n{content}")
+
+        context_str = "\n\n".join(context_blocks)
+        prompt += (
+            "\n\nTRUSTED MEDICAL KNOWLEDGE CONTEXT:\n"
+            "The following excerpts are from official, trusted health sources. "
+            "Use ONLY the facts in these excerpts when they answer the user's question. "
+            "Naturally cite the source title (e.g., 'According to MedlinePlus guidance on Healthy Sleep...'). "
+            "Never invent sources, URLs, or medical claims not present in the excerpts. "
+            "Maintain your warm Dr. Anahitha persona, never diagnose or prescribe, keep your answer under 150 words, and always recommend seeing a qualified healthcare professional for personal medical care.\n\n"
+            f"{context_str}"
+        )
+    return prompt
+
+def generate_companion_reply(
+    message: str,
+    mode: str = "chat",
+    retrieved_chunks: Optional[list] = None,
+) -> Tuple[str, Optional[str]]:
     """
     Calls Gemini using the official google-genai SDK.
     Returns (reply_text, error_message).
@@ -58,7 +82,7 @@ def generate_companion_reply(message: str, mode: str = "chat") -> Tuple[str, Opt
     start_time = time.time()
     primary_model = get_gemini_model()
     fallback_model = get_gemini_fallback_model()
-    system_instruction = build_system_instruction(mode)
+    system_instruction = build_system_instruction(mode, retrieved_chunks=retrieved_chunks)
 
     # Google API minimum deadline is 10s (10000ms).
     # Setting attempts=1 avoids exponential backoff loops and ensures wait stays under ~15s.

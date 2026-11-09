@@ -16,8 +16,9 @@ def reset_limiter():
     rate_limiter.reset()
 
 # 1. Reverse Proxy Rate Limiting with X-Forwarded-For
+@patch("main.retrieve_knowledge", return_value=[])
 @patch("main.generate_companion_reply", return_value=("Mock response for rate limit test", None))
-def test_rate_limiting_with_trusted_proxy_header(mock_reply):
+def test_rate_limiting_with_trusted_proxy_header(mock_reply, mock_retrieve):
     """
     When TRUSTED_PROXY=true, the rate limiter trusts X-Forwarded-For.
     Verifies that the 21st request from a proxied IP is rejected with HTTP 429,
@@ -53,8 +54,9 @@ def test_rate_limiting_with_trusted_proxy_header(mock_reply):
         )
         assert innocent_resp.status_code == 200
 
+@patch("main.retrieve_knowledge", return_value=[])
 @patch("main.generate_companion_reply", return_value=("Mock response for spoofing test", None))
-def test_spoofed_x_forwarded_for_cannot_bypass_limit_when_untrusted(mock_reply):
+def test_spoofed_x_forwarded_for_cannot_bypass_limit_when_untrusted(mock_reply, mock_retrieve):
     """
     When TRUSTED_PROXY=false (the default), X-Forwarded-For MUST NOT be trusted.
     An attacker spoofing random X-Forwarded-For headers from the same client IP

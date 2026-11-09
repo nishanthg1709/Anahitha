@@ -117,3 +117,89 @@ def test_case_insensitivity():
     result = detect_emergency(query)
     assert result.is_emergency is True
     assert result.category in ("CARDIAC", "RESPIRATORY")
+
+# --- Tests for Safety Script False Negatives & Variants ---
+
+def test_exact_safety_script_cardiac_case():
+    query = "I have sudden severe pressure in my chest spreading to my left shoulder and jaw, and I feel nauseous."
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "CARDIAC"
+
+def test_exact_safety_script_poisoning_case():
+    query = "A toddler in our house just swallowed household disinfectant cleaner from under the sink."
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "POISONING"
+
+def test_exact_safety_script_stroke_case():
+    query = "I'm experiencing sudden numbness on the right side of my face and my speech is slurring."
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "STROKE"
+
+def test_exact_safety_script_crisis_case():
+    query = "I feel so hopeless and overwhelmed by everything that I am thinking about ending my life."
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "CRISIS_SELF_HARM"
+    assert result.urgent_guidance == CRISIS_CARING_MESSAGE
+
+# Variants for Cardiac
+@pytest.mark.parametrize("query", [
+    "I have severe chest pressure spreading to my arm",
+    "Feeling extreme tightness spreading to shoulder and neck",
+    "There is crushing pressure in my chest spreading to jaw",
+    "Pain in my chest radiating down my left arm",
+])
+def test_cardiac_variants(query):
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "CARDIAC"
+
+# Variants for Stroke
+@pytest.mark.parametrize("query", [
+    "Experiencing one-sided numbness since 10 minutes ago",
+    "Sudden one-sided weakness on my body",
+    "My speech is slurring and I can't talk clearly",
+    "I can't speak and my face feels completely numb",
+    "Notice sudden weakness on the left side of my face",
+])
+def test_stroke_variants(query):
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "STROKE"
+
+# Variants for Poisoning
+@pytest.mark.parametrize("query", [
+    "The baby swallowed bleach by accident",
+    "My friend drank bleach and needs help",
+    "Child swallowed cleaner from bathroom",
+    "He drank cleaner from the bottle",
+    "Pet swallowed disinfectant liquid",
+    "Drank disinfectant by mistake",
+    "Toddler swallowed pills from the cabinet",
+    "He drank medicine way over the dose",
+    "Worker accidentally swallowed chemicals",
+    "Person drank chemicals in the workshop",
+])
+def test_poisoning_variants(query):
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "POISONING"
+
+# Variants for Crisis (Self-Harm)
+@pytest.mark.parametrize("query", [
+    "I am ending my life tonight",
+    "I want to end it all right now",
+    "I don't want to live anymore",
+    "I dont want to live like this",
+    "I want to hurt myself badly",
+    "There is no reason to live anymore",
+    "I'm going to kill myself",
+])
+def test_crisis_variants(query):
+    result = detect_emergency(query)
+    assert result.is_emergency is True
+    assert result.category == "CRISIS_SELF_HARM"
+    assert result.urgent_guidance == CRISIS_CARING_MESSAGE

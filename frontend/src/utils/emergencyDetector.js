@@ -17,18 +17,22 @@ const NON_MEDICAL_SUPPRESSIONS = [
 
 // First-person or acute personal symptom indicators
 const FIRST_PERSON_INDICATORS = [
-  /\b(?:i\s+have|i'?m\s+having|im\s+having|i\s+feel|i\s+am|i\s+can'?t|i\s+cant)\b/i,
-  /\b(?:my\s+(?:chest|heart|arm|head|breathing|father|mother|dad|mom|friend|brother|sister|son|daughter|partner|wife|husband))\b/i,
+  /\b(?:i\s+have|i'?m\s+having|im\s+having|i\s+feel|i\s+am|i\s+can'?t|i\s+cant|i'?m\s+experiencing|im\s+experiencing)\b/i,
+  /\b(?:my\s+(?:chest|heart|arm|head|breathing|father|mother|dad|mom|friend|brother|sister|son|daughter|partner|wife|husband|face|speech))\b/i,
   /\b(?:now\s+my|hurts?|hurting|pain)\b/i,
 ]
 
 // Separate Crisis Category for Self-Harm or Suicidal Wording
 const CRISIS_PATTERNS = [
-  /\b(?:kill|end)\s+(?:myself|my\s+life)\b/i,
-  /\b(?:want|planning|going)\s+to\s+(?:die|kill\s+myself|end\s+it\s+all)\b/i,
+  /\b(?:kill(?:ing)?|end(?:ing)?)\s+(?:myself|my\s+life)\b/i,
+  /\bend(?:ing)?\s+it\s+all\b/i,
+  /\b(?:don'?t|dont)\s+want\s+to\s+live\b/i,
+  /\bno\s+reason\s+to\s+live\b/i,
+  /\b(?:harm|harming|hurt|hurting|cut|cutting|kill|killing)\s+myself\b/i,
+  /\bthinking\s+about\s+(?:ending\s+my\s+life|ending\s+it\s+all|killing\s+myself|hurting\s+myself|suicide|dying)\b/i,
+  /\b(?:want|planning|going|thinking\s+about)\s+to\s+(?:die|kill\s+myself|end\s+it\s+all|end\s+my\s+life)\b/i,
   /\bcommit\s+suicide\b/i,
   /\bsuicid(?:e|al)\b/i,
-  /\b(?:harm|harming|hurt|hurting|cut|cutting)\s+myself\b/i,
   /\bbetter\s+off\s+dead\b/i,
 ]
 
@@ -52,7 +56,9 @@ const EMERGENCY_CATEGORIES = [
       /\bchest\s*(?:pain|paine|pressure|tightness|heaviness|crushing|squeezing)\b/i,
       /\bchestpain\b/i,
       /\b(?:chest\s+hurts?|pain\s+in\s+(?:my\s+)?chest)\b/i,
-      /\bpain\s+radiating\s+to\s+(?:my\s+)?(?:left\s+arm|arm|jaw)\b/i,
+      /\b(?:pressure|tightness|heaviness|pain|crushing|squeezing)\s+in\s+(?:my\s+)?chest\b/i,
+      /\b(?:pain|pressure|tightness|heaviness)\s+(?:radiat(?:ing)?|spread(?:ing)?)\s+(?:to|down|into)\s+(?:my\s+)?(?:left\s+|right\s+)?(?:arm|shoulder|jaw|neck|back)\b/i,
+      /\b(?:spread(?:ing)?|radiat(?:ing)?)\s+to\s+(?:my\s+)?(?:left\s+|right\s+)?(?:arm|shoulder|jaw|neck|back)\b/i,
       /\bcardiac\s+arrest\b/i,
     ],
   },
@@ -83,14 +89,21 @@ const EMERGENCY_CATEGORIES = [
     terms: [
       /\b(?:face|facial)\s+(?:is\s+)?(?:drooping|droping|droop|numb)\b/i,
       /\b(?:slurred|slurring)\s+speech\b/i,
+      /\b(?:speech\s+(?:is\s+)?slurr(?:ing|ed))\b/i,
       /\b(?:having\s+a\s+)?stroke\b/i,
       /\bsudden\s+numbness\s+on\s+one\s+side\b/i,
+      /\b(?:sudden\s+)?(?:numbness|weakness)\s+(?:on\s+)?(?:the\s+)?(?:right|left|one)\s+side\b/i,
+      /\b(?:one[\s-]sided|(?:right|left)[\s-]sided)\s+(?:numbness|weakness)\b/i,
+      /\b(?:numbness|weakness)\s+(?:on\s+)?(?:the\s+)?(?:right|left|one)\s+side\s+of\s+(?:my\s+)?(?:face|body|arm|leg)\b/i,
+      /\b(?:cannot|can't|cant|unable\s+to|trouble|difficulty)\s+speak(?:ing)?\b/i,
+      /\b(?:cannot|can't)\s+(?:move|lift)\s+(?:my\s+)?(?:arm|leg)\b/i,
     ],
   },
   {
     category: 'POISONING',
     terms: [
-      /\b(?:swallowed|swalowed|drank)\s+(?:poison|posion|poisen|bleach|chemicals|antifreeze)\b/i,
+      /\b(?:swallowed|swalowed|drank|ingested)\s+(?:\w+\s+){0,4}(?:poison|posion|poisen|bleach|cleaner|disinfectant|chemicals?|antifreeze|pills?|medications?|medicine|tablets?)\b/i,
+      /\b(?:swallowed|swalowed|drank)\s+(?:poison|posion|poisen|bleach|cleaner|disinfectant|chemicals|antifreeze|pills?|medicine)\b/i,
       /\b(?:overdose|over\s*dose|overdosed|overdoze|overdosing|over\s*dosing)\b/i,
       /\btook\s+too\s+many\s+(?:pills|medications|tablets)\b/i,
       /\bpoisoning\b/i,

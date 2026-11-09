@@ -9,6 +9,7 @@ from app.config import ALLOWED_CORS_ORIGINS, is_gemini_api_key_set, get_gemini_m
 from app.limiter import rate_limiter
 from app.healthcare.emergency import detect_emergency, EmergencyCheckResult
 from app.chat_service import generate_companion_reply
+from app.retrieval import retrieve_knowledge
 from app.auth import get_optional_user, get_required_user
 from app.database import db
 
@@ -53,6 +54,11 @@ class ScreenRequest(BaseModel):
 
 ChatMode = Literal["symptoms", "info", "guidance", "wellness", "chat"]
 
+class SourceItem(BaseModel):
+    title: str = Field(..., description="Title of the trusted health source")
+    url: str = Field(..., description="Official URL of the source article")
+    publisher: str = Field(..., description="Publishing organization (e.g., MedlinePlus)")
+
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000, description="User's query (max 1000 characters)")
     mode: ChatMode = Field(default="chat", description="Conversation mode")
@@ -65,6 +71,7 @@ class ChatResponse(BaseModel):
     matched_triggers: List[str] = Field(default_factory=list)
     helpline: Optional[str] = None
     note: Optional[str] = None
+    sources: List[SourceItem] = Field(default_factory=list, description="Retrieved trusted health sources cited in the reply")
     error: Optional[str] = None
 
 class ProfileUpdateRequest(BaseModel):
@@ -104,7 +111,7 @@ def chat_endpoint(req: ChatRequest, request: Request):
     # Check for authenticated user (returns None for guests)
     user = get_optional_user(request)
 
-    # 2. Safety screening: must run BEFORE calling Gemini
+    # 2. Safety screening: must run BEFORE calling Gemini or any retrieval
     emergency_result = detect_emergency(req.message)
     if emergency_result.is_emergency:
         reply_text = emergency_result.urgent_guidance or "These symptoms can be a sign of a serious emergency. Call 112 now."
@@ -125,10 +132,33 @@ def chat_endpoint(req: ChatRequest, request: Request):
             matched_triggers=emergency_result.matched_triggers,
             helpline=emergency_result.helpline,
             note=emergency_result.note,
+            sources=[],
         )
 
-    # 3. Call Gemini via official google-genai SDK
-    reply_text, error_msg = generate_companion_reply(req.message, mode=req.mode)
+    # 3. Retrieval (post-emergency check): retrieve top chunks above similarity threshold
+    retrieved_chunks = retrieve_knowledge(req.message)
+
+    # 4. Call Gemini via official google-genai SDK with retrieved medical excerpts
+    reply_text, error_msg = generate_companion_reply(
+        req.message,
+        mode=req.mode,
+        retrieved_chunks=retrieved_chunks,
+    )
+
+    # Extract distinct source citations to return to frontend
+    response_sources: List[SourceItem] = []
+    seen_urls = set()
+    for chunk in retrieved_chunks:
+        url = chunk.get("url", "")
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            response_sources.append(
+                SourceItem(
+                    title=chunk.get("source_title", "Medical Source"),
+                    url=url,
+                    publisher=chunk.get("publisher", "MedlinePlus"),
+                )
+            )
 
     # Save to history ONLY if logged in (guests store nothing)
     if user:
@@ -143,6 +173,7 @@ def chat_endpoint(req: ChatRequest, request: Request):
     return ChatResponse(
         reply=reply_text,
         emergency=False,
+        sources=response_sources,
         error=error_msg,
     )
 

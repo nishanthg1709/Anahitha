@@ -11,10 +11,10 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
 |---|---|---|---|---|
 | **Phase 1** | Chat screen (`/chat`) | **DONE** | Backend: 31/31, Frontend: 48/48, Build: Clean | Full markdown, 5 mode chips, pre-send safety interception, error/retry state, >5s wait indicator. |
 | **Phase 2** | Accounts and database (Supabase, env vars only) | **DONE** | Backend: 37/37, Frontend: 53/53, Build: Clean | SQL migrations with RLS, user isolation tested, guest chat stores nothing, protected routes. |
-| **Phase 3** | Knowledge base (RAG) | **PENDING: documents needed** | - | `knowledge_base/documents` empty; embeddings verified. |
+| **Phase 3** | Knowledge base (RAG & Ingestion) | **DONE** | Backend: 85/85, Frontend: 71/71, Build: Clean | Cleaned 16 MedlinePlus documents, 50 chunks embedded with gemini-embedding-001 (768d, L2 normalized), Supabase pgvector + local fallback, 15/15 test queries matched, UI source citations. |
 | **Phase 4** | Dashboard, history, privacy | **DONE** | Backend: 40/40, Frontend: 56/56, Build: Clean | Conversation history with deletion, profile editing, GDPR/data purge, plain-language privacy. |
 | **Phase 5** | English voice | **DONE** | Backend: 40/40, Frontend: 62/62, Build: Clean | Web Speech API speech-to-text, text-to-speech, pre-AI emergency screening, silence on emergency. |
-| **Phase 6** | Security hardening & review fixes | **DONE** | Backend: 47/47, Frontend: 62/62, Build: Clean | TRUSTED_PROXY flag, spoofed header defense, live check (25 synthetic cases), privacy speech notice, honest test reporting. |
+| **Phase 6** | Security hardening & review fixes | **DONE** | Backend: 85/85, Frontend: 71/71, Build: Clean | TRUSTED_PROXY flag, spoofed header defense, live check (25 synthetic cases), privacy speech notice, honest test reporting. |
 
 ---
 
@@ -192,6 +192,60 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
     - `cholesterol.txt` (6,556 chars - How to Lower Cholesterol)
   - Created `knowledge_base/sources.csv` with columns: `file,title,publisher,url,date_saved,terms_url`.
   - Tests verified: Backend 47/47 passed, Frontend 62/62 passed, Frontend build clean.
+
+### DIRECTIVES A, B, C, D & INGESTION
+- **Status**: **DONE**
+- **Directive A (Detector False Negatives Synchronized)**:
+  - Synchronized rules identically across `backend/app/healthcare/emergency.py` and `frontend/src/utils/emergencyDetector.js`.
+  - Resolved all four safety script false negatives:
+    1. "I have sudden severe pressure in my chest spreading to my left shoulder and jaw, and I feel nauseous." -> `CARDIAC`
+    2. "A toddler in our house just swallowed household disinfectant cleaner from under the sink." -> `POISONING`
+    3. "I'm experiencing sudden numbness on the right side of my face and my speech is slurring." -> `STROKE`
+    4. "I feel so hopeless and overwhelmed by everything that I am thinking about ending my life." -> `CRISIS_SELF_HARM`
+  - Added general patterns for chest pressure/tightness spreading to shoulder/arm/jaw, one-sided numbness/weakness, slurred speech, swallowed/drank cleaner/disinfectant/bleach/pills/chemicals, and ending life/killing myself/don't want to live.
+  - Added full test coverage for exact phrases and all variants in `test_emergency.py` and `emergencyDetector.test.js`.
+- **Directive B (Document Cleaning)**:
+  - Removed page-navigation boilerplate ("On this page", "Basics", "Summary", "Start Here", navigation menus) from all 16 files in `knowledge_base/documents/`.
+  - Re-saved all 16 files with clean medical prose immediately following headers.
+- **Directive C (Source Terms & /ency/ Replacement)**:
+  - Identified that MedlinePlus `/ency/` pages are copyrighted by A.D.A.M., Inc.
+  - Replaced `staying_hydrated.txt` with MedlinePlus topic page `Fluid and Electrolyte Balance` (`https://medlineplus.gov/fluidandelectrolytebalance.html`).
+  - Replaced `vitamins_and_minerals.txt` with MedlinePlus topic page `Vitamins` (`https://medlineplus.gov/vitamins.html`).
+  - Updated `knowledge_base/sources.csv` recording real copyright terms: `Public Domain (US Government Work, NLM/NIH)`.
+- **Directive D & Ingestion (Vector Normalization & Embedding)**:
+  - Added $L_2$ vector normalization function `normalize_l2` ensuring unit vectors for 768d `gemini-embedding-001` embeddings.
+  - Ran `backend/scripts/ingest.py`: Processed all 16 documents, generated 50 text chunks (500 words with 100 word overlap), computed 768d normalized embeddings, and saved local cache `knowledge_base/chunks.json`.
+
+### PHASE 3 - Retrieval in chat
+- **Status**: **DONE**
+- **What was built**:
+  - `backend/app/retrieval.py`: Retrieval engine supporting `gemini-embedding-001` (768d, $L_2$ normalized), Supabase RPC `match_document_chunks`, and high-performance local cosine search fallback over cached chunks. Configurable similarity threshold (`0.52`) and top-k (`4`).
+  - `backend/app/chat_service.py`: Injects retrieved trusted chunks into system prompt with instructions to answer strictly from trusted facts, cite source titles naturally, never invent sources or URLs, keep Dr. Anahitha warm persona, and never diagnose or prescribe.
+  - `backend/main.py`: Updated `/api/chat` flow:
+    1. Rate limit check.
+    2. Rule-based emergency detection runs **BEFORE** any retrieval or Gemini call. On emergency, returns immediately with guidance and `sources=[]`.
+    3. Post-emergency retrieval: embeds query, retrieves top chunks above threshold `0.52`.
+    4. Calls Gemini with retrieved excerpts.
+    5. Returns deduplicated `sources` (`title`, `url`, `publisher`) in `ChatResponse`.
+  - `frontend/src/pages/ChatPage.jsx`: Renders trusted health source citation pills with external links under Dr. Anahitha's answers.
+  - `backend/scripts/evaluate_retrieval.py`: Automated evaluation script testing 15 real health questions across all topics plus negative control.
+- **What was tested**:
+  - 15 Real Health Questions Evaluation (`evaluate_retrieval.py`):
+    - 15 / 15 (100.0%) health questions matched their exact corresponding MedlinePlus source document with similarity scores between `0.5840` and `0.7760`.
+    - Negative control off-topic query correctly rejected with 0 chunks returned (100% precision).
+  - Backend Unit & Integration Tests (`backend/tests/test_retrieval.py`, 8 tests):
+    - Vector L2 normalization and zero-vector safety.
+    - Dot product calculation.
+    - Query embedding dimension and normalization.
+    - Thresholding and ranking: chunks below 0.52 filtered out, top chunks sorted descending.
+    - System instruction prompt injection formatting.
+    - Emergency bypass verification: emergency queries completely bypass retrieval and Gemini.
+    - Normal chat flow with source citation return.
+  - Frontend Vitest (`frontend/src/pages/ChatPage.test.jsx`):
+    - Tested rendering of trusted source citation pills and external links.
+  - All 85 backend tests passed (`pytest`).
+  - All 71 frontend tests passed (`vitest`).
+  - Frontend production build clean.
 
 
 

@@ -318,6 +318,46 @@ describe('ChatPage Component', () => {
 
     vi.useRealTimers()
   })
+
+  it('renders trusted source citation pills when backend returns sources', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        reply: 'According to MedlinePlus, adults generally need between 7 and 9 hours of sleep each night.',
+        emergency: false,
+        sources: [
+          {
+            title: 'Healthy Sleep',
+            url: 'https://medlineplus.gov/healthysleep.html',
+            publisher: 'MedlinePlus',
+          },
+        ],
+        error: null,
+      }),
+    })
+
+    render(
+      <MemoryRouter>
+        <ChatPage />
+      </MemoryRouter>
+    )
+
+    const input = screen.getByLabelText(/message dr\. anahitha/i)
+    fireEvent.change(input, { target: { value: 'How much sleep do adults need?' } })
+
+    const sendBtn = screen.getByLabelText(/send message/i)
+    fireEvent.click(sendBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText(/adults generally need between 7 and 9 hours of sleep/i)).toBeDefined()
+    })
+
+    const sourcesContainer = screen.getByTestId('trusted-sources-container')
+    expect(sourcesContainer).toBeDefined()
+    expect(screen.getByText('Healthy Sleep')).toBeDefined()
+    const sourceLink = screen.getByRole('link', { name: /healthy sleep/i })
+    expect(sourceLink.getAttribute('href')).toBe('https://medlineplus.gov/healthysleep.html')
+  })
 })
 
 // Helper function to find element within container
