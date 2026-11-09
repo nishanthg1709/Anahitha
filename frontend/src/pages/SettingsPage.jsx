@@ -116,8 +116,8 @@ export default function SettingsPage() {
           </div>
 
           <p className="text-xs text-plum/80 leading-relaxed">
-            Permanently remove all your saved conversations, questions, notes, and profile history from the database.
-            This action is irreversible.
+            Permanently removes all your application data rows: all chat history, messages, conversations, and profile details from the database.
+            This deletes application data rows only; your login account is preserved so you can sign back in fresh at any time.
           </p>
 
           <button
@@ -143,7 +143,7 @@ export default function SettingsPage() {
             <div className="text-center space-y-1">
               <h3 className="font-serif font-bold text-lg text-plum">Delete all data?</h3>
               <p className="text-xs text-plum/70 leading-relaxed">
-                This will immediately purge all your conversations and personal notes. You cannot recover them.
+                This will permanently delete all your application data rows (all chat conversations, messages, and profile details). It removes database rows only, leaving your login account intact so you can start fresh.
               </p>
             </div>
 
@@ -176,3 +176,4 @@ export default function SettingsPage() {
     </div>
   )
 }
+

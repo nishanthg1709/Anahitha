@@ -31,6 +31,10 @@ describe('Phase 4 Pages: Privacy, Settings, and History', () => {
     expect(screen.getByText(/submitted prompts may be processed by google to improve services/i)).toBeDefined()
     // 112 emergency reminder
     expect(screen.getByText(/not for medical emergencies/i)).toBeDefined()
+    // Voice recognition privacy notice
+    expect(
+      screen.getByText(/browser voice recognition may send your audio to your browser vendor's speech service/i)
+    ).toBeDefined()
   })
 
   it('SettingsPage renders "Delete All My Data" button and triggers modal confirmation', () => {
@@ -91,3 +95,4 @@ describe('Phase 4 Pages: Privacy, Settings, and History', () => {
     expect(screen.getByText('Dim lights 1 hour before sleep.')).toBeDefined()
   })
 })
+

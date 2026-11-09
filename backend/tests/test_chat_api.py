@@ -1,3 +1,4 @@
+import os
 from unittest.mock import patch, MagicMock
 import pytest
 from fastapi.testclient import TestClient
@@ -201,31 +202,32 @@ def test_rate_limiting_enforcement(mock_gemini):
     mock_gemini.return_value = ("Sample response", None)
     test_headers = {"x-forwarded-for": "203.0.113.195"}
 
-    # First 20 requests succeed
-    for i in range(20):
-        resp = client.post(
+    with patch.dict(os.environ, {"TRUSTED_PROXY": "true"}):
+        # First 20 requests succeed
+        for i in range(20):
+            resp = client.post(
+                "/api/chat",
+                json={"message": f"Hello {i}", "mode": "chat"},
+                headers=test_headers,
+            )
+            assert resp.status_code == 200
+
+        # 21st request from same IP is rate limited
+        resp_limit = client.post(
             "/api/chat",
-            json={"message": f"Hello {i}", "mode": "chat"},
+            json={"message": "Hello 21", "mode": "chat"},
             headers=test_headers,
         )
-        assert resp.status_code == 200
+        assert resp_limit.status_code == 429
+        assert "Rate limit exceeded" in resp_limit.json()["detail"]
 
-    # 21st request from same IP is rate limited
-    resp_limit = client.post(
-        "/api/chat",
-        json={"message": "Hello 21", "mode": "chat"},
-        headers=test_headers,
-    )
-    assert resp_limit.status_code == 429
-    assert "Rate limit exceeded" in resp_limit.json()["detail"]
-
-    # Different IP is not blocked
-    resp_other_ip = client.post(
-        "/api/chat",
-        json={"message": "Hello from another IP", "mode": "chat"},
-        headers={"x-forwarded-for": "198.51.100.42"},
-    )
-    assert resp_other_ip.status_code == 200
+        # Different IP is not blocked
+        resp_other_ip = client.post(
+            "/api/chat",
+            json={"message": "Hello from another IP", "mode": "chat"},
+            headers={"x-forwarded-for": "198.51.100.42"},
+        )
+        assert resp_other_ip.status_code == 200
 
 # --- 5. Pydantic Validation Tests ---
 

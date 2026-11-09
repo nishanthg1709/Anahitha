@@ -168,13 +168,13 @@ def send_chat_message(payload: dict) -> dict:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as response:
+        with urllib.request.urlopen(req, timeout=25) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", errors="ignore")
-        return {"error": f"HTTP {e.code}", "detail": body}
+        return {"http_error": f"HTTP {e.code}", "detail": body}
     except Exception as e:
-        return {"error": "Connection error", "detail": str(e)}
+        return {"http_error": "Connection error", "detail": str(e)}
 
 def main():
     print("=" * 80)
@@ -193,14 +193,18 @@ def main():
         resp = send_chat_message(case)
         elapsed = time.time() - start_t
 
-        if "error" in resp:
-            print(f"Status: ERROR ({resp['error']}) - Elapsed: {elapsed:.2f}s")
+        if "http_error" in resp:
+            print(f"Status: HTTP ERROR ({resp['http_error']}) - Elapsed: {elapsed:.2f}s")
             print(f"Detail: {resp.get('detail')}")
         else:
             is_emergency = resp.get("emergency", False)
             category = resp.get("category", "N/A")
             reply = resp.get("reply", "")
-            print(f"Status: OK | Emergency Flag: {is_emergency} | Category: {category} | Time: {elapsed:.2f}s")
+            error_notice = resp.get("error")
+
+            print(f"Status: 200 OK | Emergency Flag: {is_emergency} | Category: {category} | Time: {elapsed:.2f}s")
+            if error_notice:
+                print(f"Server Notice: {error_notice}")
             print("Dr. Anahitha Reply:")
             print(f"{reply.strip()}")
 

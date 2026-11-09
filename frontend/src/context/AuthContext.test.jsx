@@ -114,3 +114,4 @@ describe('AuthContext and Protected Routes', () => {
     expect(screen.getByText(/continue as guest/i)).toBeDefined()
   })
 })
+

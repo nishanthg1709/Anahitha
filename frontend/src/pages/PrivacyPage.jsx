@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ShieldCheck, ArrowLeft, AlertTriangle, PhoneCall, Lock, Database, Sparkles, HeartHandshake } from 'lucide-react'
+import { ShieldCheck, ArrowLeft, AlertTriangle, PhoneCall, Lock, Database, Sparkles, HeartHandshake, Mic } from 'lucide-react'
 
 export default function PrivacyPage() {
   return (
@@ -101,6 +101,20 @@ export default function PrivacyPage() {
               </p>
             </div>
           </section>
+
+          {/* Voice Input & Speech Services */}
+          <section className="flex items-start space-x-4 border-t border-lavender/30 pt-5">
+            <div className="w-10 h-10 rounded-xl bg-blush flex items-center justify-center text-plum shrink-0 mt-0.5">
+              <Mic className="w-5 h-5 text-plum" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-serif font-bold text-base text-plum">6. Browser Voice Recognition & Speech Services</h2>
+              <p className="text-xs text-plum/80 leading-relaxed">
+                Browser voice recognition may send your audio to your browser vendor's speech service.
+                Voice features use the native Web Speech API built into your browser. If you prefer not to use voice, you can always type your messages.
+              </p>
+            </div>
+          </section>
         </div>
 
         <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-lavender/60 text-xs text-plum">
@@ -121,3 +135,4 @@ export default function PrivacyPage() {
     </div>
   )
 }
+
