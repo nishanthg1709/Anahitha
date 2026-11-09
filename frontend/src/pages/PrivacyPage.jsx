@@ -73,6 +73,9 @@ export default function PrivacyPage() {
               <p className="text-xs text-plum/80 leading-relaxed">
                 For registered and logged-in users, conversation history is stored securely in Supabase with PostgreSQL Row Level Security (RLS). Each user can only read or manage their own records. Guest conversations are never saved or stored.
               </p>
+              <p className="text-xs text-plum/70 leading-relaxed pt-1">
+                Please note that after choosing "Delete All My Data", your chat history, messages, and profile records are deleted, but your account email and login remain so you can sign back in fresh.
+              </p>
             </div>
           </section>
 

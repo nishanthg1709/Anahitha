@@ -35,6 +35,10 @@ describe('Phase 4 Pages: Privacy, Settings, and History', () => {
     expect(
       screen.getByText(/browser voice recognition may send your audio to your browser vendor's speech service/i)
     ).toBeDefined()
+    // Data deletion login preservation notice
+    expect(
+      screen.getByText(/account email and login remain/i)
+    ).toBeDefined()
   })
 
   it('SettingsPage renders "Delete All My Data" button and triggers modal confirmation', () => {

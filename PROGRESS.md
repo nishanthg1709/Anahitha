@@ -157,5 +157,18 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
 - **Problems encountered & resolutions**:
   - In initial rate-limiting test, 20 unmocked chat requests triggered real Gemini timeouts; resolved by mocking `generate_companion_reply` within the test to execute deterministically in sub-second time.
 
+### PHASE 0 - Evidence review
+- **Status**: **DONE**
+- **Evidence Review (Saved Log Analysis from live_safety_check.py)**:
+  - Reviewed the 25 synthetic messages without re-running the script:
+    - **REAL** (answered by Gemini): 7 cases (Cases 1, 3, 4, 6, 7, 11, 14).
+    - **EMERGENCY** (intercepted in 0.00s by rule-based screener): 1 case (Case 22 - collapsed/unresponsive).
+    - **FALLBACK** (transient free-tier rate limits or timeouts returning HTTP 200 with friendly fallback + 112 guidance): 17 cases (Cases 2, 5, 8, 9, 10, 12, 13, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25).
+- **Privacy Page Updates**:
+  - Updated Section 3 in `frontend/src/pages/PrivacyPage.jsx` to state plainly: *"Please note that after choosing 'Delete All My Data', your chat history, messages, and profile records are deleted, but your account email and login remain so you can sign back in fresh."*
+  - Tested in `frontend/src/pages/Phase4Pages.test.jsx`.
+  - All 47 backend tests and 62 frontend tests passed. Frontend build clean.
+
+
 
 
