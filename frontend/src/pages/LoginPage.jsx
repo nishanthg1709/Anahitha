@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { HeartHandshake, ArrowLeft, Lock, Mail, ShieldAlert, PhoneCall } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')

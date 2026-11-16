@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { HeartHandshake, ArrowLeft, Lock, Mail, User, ShieldAlert, PhoneCall } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
 export default function SignupPage() {
   const [displayName, setDisplayName] = useState('')

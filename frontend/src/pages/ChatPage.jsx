@@ -28,9 +28,9 @@ import {
   CRISIS_CARING_MESSAGE,
   EMERGENCY_SERIOUS_GUIDANCE,
 } from '../utils/emergencyDetector'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
-export const MODES = [
+const MODES = [
   { id: 'chat', label: '24/7 Chat', icon: MessageSquare, desc: 'Empathetic listening and health dialogue' },
   { id: 'symptoms', label: 'Understand Symptoms', icon: Activity, desc: 'Organize symptom notes for your doctor' },
   { id: 'info', label: 'Health Information', icon: BookOpen, desc: 'Plain English medical definitions' },
@@ -38,12 +38,16 @@ export const MODES = [
   { id: 'wellness', label: 'Lifestyle & Wellness', icon: Smile, desc: 'Sleep, gentle movement, and stress support' },
 ]
 
-export const STARTER_PROMPTS = [
+const STARTER_PROMPTS = [
   { text: 'Help me organize my symptom timeline for my doctor appointment', mode: 'symptoms' },
   { text: 'Tips for improving my sleep posture to reduce morning neck stiffness', mode: 'wellness' },
   { text: 'Can you explain what systolic and diastolic blood pressure mean?', mode: 'info' },
   { text: 'Simple daily reminders to build a steady water drinking habit', mode: 'guidance' },
 ]
+
+function generateMessageId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random()}`
+}
 
 export default function ChatPage() {
   const { session, user } = useAuth()
@@ -83,17 +87,12 @@ export default function ChatPage() {
 
   // Track thinking wait duration for 5s warning notice
   useEffect(() => {
-    let timer
-    if (isThinking) {
-      setWaitDuration(0)
-      timer = setInterval(() => {
-        setWaitDuration((prev) => prev + 1)
-      }, 1000)
-    } else {
-      setWaitDuration(0)
-    }
+    if (!isThinking) return
+    const timer = setInterval(() => {
+      setWaitDuration((prev) => prev + 1)
+    }, 1000)
     return () => {
-      if (timer) clearInterval(timer)
+      clearInterval(timer)
     }
   }, [isThinking])
 
@@ -103,12 +102,16 @@ export default function ChatPage() {
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort()
-        } catch (e) {}
+        } catch {
+          // Ignore speech recognition cleanup errors
+        }
       }
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         try {
           window.speechSynthesis.cancel()
-        } catch (e) {}
+        } catch {
+          // Ignore speech synthesis cleanup errors
+        }
       }
     }
   }, [])
@@ -175,14 +178,14 @@ export default function ChatPage() {
           setMessages((prev) => [
             ...prev,
             {
-              id: `user-${Date.now()}-${Math.random()}`,
+              id: generateMessageId('user'),
               sender: 'user',
               mode: activeMode,
               text: trimmed,
               timestamp: nowTimestamp,
             },
             {
-              id: `emergency-${Date.now()}-${Math.random()}`,
+              id: generateMessageId('emergency'),
               sender: 'anahitha',
               mode: activeMode,
               text: emergencyReplyText,
@@ -200,7 +203,7 @@ export default function ChatPage() {
 
       recognitionRef.current = recognition
       recognition.start()
-    } catch (err) {
+    } catch {
       setIsListening(false)
       setSpeechError('Microphone access was blocked. You can still type your message.')
     }
@@ -210,7 +213,9 @@ export default function ChatPage() {
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop()
-      } catch (err) {}
+      } catch {
+        // Ignore stop error
+      }
     }
     setIsListening(false)
   }
@@ -243,7 +248,9 @@ export default function ChatPage() {
       if (englishVoice) {
         utterance.voice = englishVoice
       }
-    } catch (e) {}
+    } catch {
+      // Fall back to default browser voice
+    }
 
     utterance.onend = () => {
       setSpeakingMessageId(null)
@@ -267,7 +274,7 @@ export default function ChatPage() {
 
     // 1. Append User Message
     const userMsg = {
-      id: `user-${Date.now()}-${Math.random()}`,
+      id: generateMessageId('user'),
       sender: 'user',
       mode: modeToUse,
       text: trimmed,
@@ -294,7 +301,7 @@ export default function ChatPage() {
           : (safetyCheck.guidanceMessage || EMERGENCY_SERIOUS_GUIDANCE)
 
       const emergencyReply = {
-        id: `emergency-${Date.now()}-${Math.random()}`,
+        id: generateMessageId('emergency'),
         sender: 'anahitha',
         mode: modeToUse,
         text: emergencyReplyText,
@@ -308,6 +315,7 @@ export default function ChatPage() {
 
     // 3. Normal Flow: Call backend POST /api/chat
     setIsThinking(true)
+    setWaitDuration(0)
     try {
       const reqHeaders = { 'Content-Type': 'application/json' }
       if (session?.access_token) {
@@ -353,7 +361,7 @@ export default function ChatPage() {
           setSpeakingMessageId(null)
         }
         const backendEmergencyReply = {
-          id: `emergency-backend-${Date.now()}-${Math.random()}`,
+          id: generateMessageId('emergency-backend'),
           sender: 'anahitha',
           mode: modeToUse,
           text: data.reply || EMERGENCY_SERIOUS_GUIDANCE,
@@ -364,7 +372,7 @@ export default function ChatPage() {
         setMessages((prev) => [...prev, backendEmergencyReply])
       } else {
         const botReply = {
-          id: `bot-${Date.now()}-${Math.random()}`,
+          id: generateMessageId('bot'),
           sender: 'anahitha',
           mode: modeToUse,
           text: data.reply || "Dr. Anahitha is here to help with your health questions.",
@@ -374,9 +382,9 @@ export default function ChatPage() {
         }
         setMessages((prev) => [...prev, botReply])
       }
-    } catch (err) {
+    } catch {
       const errorReply = {
-        id: `err-${Date.now()}-${Math.random()}`,
+        id: generateMessageId('err'),
         sender: 'system-error',
         mode: modeToUse,
         text: "Dr. Anahitha is temporarily unable to connect to the knowledge engine. Please try again in a few moments, or if this is an urgent health concern, please consult a healthcare provider or call 112.",
@@ -388,6 +396,7 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, errorReply])
     } finally {
       setIsThinking(false)
+      setWaitDuration(0)
     }
   }
 

@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   MessageSquare,
   ShieldCheck,
-  AlertTriangle,
   PhoneCall,
   Trash2,
   ChevronDown,
@@ -14,7 +13,7 @@ import {
   User,
   CheckCircle2,
 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
 export default function HistoryPage() {
   const { session } = useAuth()
@@ -25,33 +24,42 @@ export default function HistoryPage() {
   const [expandedId, setExpandedId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  const fetchHistory = async () => {
-    setLoading(true)
-    setErrorMsg(null)
-    try {
-      const token = session?.access_token || ''
-      const response = await fetch('http://127.0.0.1:8000/api/chat/history', {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      if (!response.ok) {
-        throw new Error('Unable to retrieve conversation history. Please try again.')
-      }
-
-      const data = await response.json()
-      setHistoryData(data.conversations || [])
-    } catch (err) {
-      setErrorMsg(err.message || 'Could not load conversation history.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    fetchHistory()
+    let ignore = false
+    const loadHistory = async () => {
+      try {
+        const token = session?.access_token || ''
+        const response = await fetch('http://127.0.0.1:8000/api/chat/history', {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (!response.ok) {
+          throw new Error('Unable to retrieve conversation history. Please try again.')
+        }
+
+        const data = await response.json()
+        if (!ignore) {
+          setHistoryData(data.conversations || [])
+          setErrorMsg(null)
+        }
+      } catch (err) {
+        if (!ignore) {
+          setErrorMsg(err.message || 'Could not load conversation history.')
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadHistory()
+    return () => {
+      ignore = true
+    }
   }, [session])
 
   const handleDeleteConversation = async (conversationId) => {

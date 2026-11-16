@@ -1,4 +1,4 @@
-import { ShieldAlert, Stethoscope, FileX, Clock } from 'lucide-react'
+import { ShieldAlert, Stethoscope, FileX } from 'lucide-react'
 
 export default function SafetyTrust() {
   const safetyPoints = [

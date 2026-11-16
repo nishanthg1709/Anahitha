@@ -9,7 +9,7 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
 
 | Phase | Description | Status | Tests Passed | Notes / Outcome |
 |---|---|---|---|---|
-| **PHASE 1 — FRONTEND** | Production UI, Safety UX, Accessibility & Performance | **DONE** | Frontend: 74/74 vitest, Build: Clean | Complete demo/prototype removal; accessible navigation (Profile, Settings, Dashboard, mobile drawer); emergency button overlap resolution; responsive layouts; WCAG AA contrast & aria-live; dead code & Three.js elimination; route code-splitting (bundle reduced from 865 kB to 666 kB). |
+| **PHASE 1 — FRONTEND** | Production UI, Safety UX, Accessibility & Performance | **DONE** | Frontend: 74/74 vitest, ESLint: 0 errors/0 warnings, Build: Clean | Complete demo/prototype removal; accessible navigation (Profile, Settings, Dashboard, mobile drawer); emergency button overlap resolution; responsive layouts; WCAG AA contrast & aria-live; dead code & Three.js elimination; route code-splitting (bundle reduced from 865 kB to 666 kB); zero-error ESLint compliance with React 19 compiler purity & Fast Refresh standards. |
 | **PHASE 2 — BACKEND** | FastAPI, RAG Knowledge Base, Emergency Guardrails & Multi-turn | **DONE** | Backend: 94/94 pytest | Pre-AI rule-based emergency detection (cardiac, stroke, poisoning, respiratory, self-harm); 112 helpline routing; Gemini free-tier integration; MedlinePlus RAG (16 docs, 50 chunks, 768d embeddings, 0.52 threshold, local fallback); decoupled multi-turn context (MAX_RECENT_TURNS=6); Supabase RLS user isolation; guest zero-storage guarantee; reverse proxy rate limiting. |
 | **PHASE 3 — DEPLOYMENT** | Production Containerization, Hosting & Verification | **PENDING** | Pending | Production Docker setup, environment secret configuration, domain routing, SSL, and end-to-end verification. |
 
@@ -52,10 +52,19 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
   - Implemented route-level lazy-loading with `React.lazy` and `Suspense` in `App.jsx` for all non-landing routes (`ChatPage`, `EmergencyPage`, `DashboardPage`, `HistoryPage`, `ProfilePage`, `SettingsPage`, `LoginPage`, `SignupPage`, `PrivacyPage`).
   - **Bundle Performance Results**:
     - Main production JavaScript bundle reduced from **865.09 kB** to **666.00 kB** (~200 kB reduction).
-    - Page routes now load in lightweight on-demand chunks (e.g., Dashboard: 8.29 kB, History: 7.90 kB, Emergency: 14.17 kB).
+    - Page routes now load in lightweight on-demand chunks (e.g., Dashboard: 8.29 kB, History: 7.94 kB, Emergency: 14.16 kB).
+- **Stage 4: ESLint & Code Quality Standardization**:
+  - Removed unused imports: `Clock` from `SafetyTrust.jsx`, `AlertTriangle` from `HistoryPage.jsx`, `CheckCircle2` from `SettingsPage.jsx`, and `vi` from `AuthContext.test.jsx`.
+  - Configured scoped Node/Vitest globals in `eslint.config.js` targeting exclusively `**/*.test.{js,jsx}`, resolving 8 `no-undef` errors without declaring Node globals across browser production files.
+  - Refactored `ChatPage.jsx`: localized internal constants `MODES` and `STARTER_PROMPTS`; extracted non-deterministic message ID generation into module-scoped `generateMessageId(prefix)` eliminating React 19 compiler purity violations; decoupled thinking timer state from effect bodies; modernized try/catch blocks with optional catch bindings and cleanup documentation.
+  - Refactored `HistoryPage.jsx`: scoped asynchronous data fetching inside `useEffect` with unmount race-condition prevention (`ignore` flag), eliminating synchronous state cascading render warnings and missing dependency warnings.
+  - Separated authentication modules for Vite Fast Refresh compliance: moved React context declaration to `frontend/src/context/authContextBase.js` and custom consumer hook to `frontend/src/hooks/useAuth.js`. Updated all 10 consumer imports across the application.
+  - Achieved **0 errors and 0 warnings** in ESLint with zero suppressed rules and zero weakened configurations.
 - **Verification & Test Results**:
+  - Frontend ESLint: **0 errors, 0 warnings** (`npm run lint`).
   - Frontend Vitest: **74 / 74 tests passed** (`npm test -- --run`).
-  - Production Build: Clean compilation in 158ms (`npm run build`).
+  - Frontend Production Build: Clean compilation in 160ms (`npm run build`).
+  - Backend Pytest: **94 / 94 tests passed** (`backend/venv/bin/pytest backend/tests`).
 
 ---
 

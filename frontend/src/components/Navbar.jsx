@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Phone, Menu, X, HeartHandshake, User } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 
 export default function Navbar({ onOpenEmergency }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
