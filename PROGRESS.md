@@ -15,6 +15,7 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
 | **Phase 4** | Dashboard, history, privacy | **DONE** | Backend: 40/40, Frontend: 56/56, Build: Clean | Conversation history with deletion, profile editing, GDPR/data purge, plain-language privacy. |
 | **Phase 5** | English voice | **DONE** | Backend: 40/40, Frontend: 62/62, Build: Clean | Web Speech API speech-to-text, text-to-speech, pre-AI emergency screening, silence on emergency. |
 | **Phase 6** | Security hardening & review fixes | **DONE** | Backend: 85/85, Frontend: 71/71, Build: Clean | TRUSTED_PROXY flag, spoofed header defense, live check (25 synthetic cases), privacy speech notice, honest test reporting. |
+| **Milestone: Multi-turn RAG** | Context-aware multi-turn conversations | **DONE** | Backend: 94/94, Frontend: 72/72, Build: Clean | Strict emergency screening pre-AI/pre-retrieval; bounded recent history (`MAX_RECENT_TURNS=6`); query decoupled from history for retrieval; guest privacy preserved (zero DB storage); user RLS isolation; 9 comprehensive multi-turn tests. |
 
 ---
 
@@ -80,12 +81,9 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
   - InsecureKeyLengthWarning in PyJWT test helper resolved by using a 32-byte secret.
   - Typo in ChatPage `try:` statement fixed to `try {`.
 
-### PHASE 3 - Knowledge base (RAG)
-- **Status**: **PENDING: documents needed**
-- **Evaluation & Inspection**:
-  - Inspected `knowledge_base/documents`: Verified empty (zero markdown/pdf/txt source documents).
-  - Evaluated Google GenAI free-tier embedding models: `models/gemini-embedding-001` and `models/gemini-embedding-2` identified as available.
-  - Per job instructions: Marked as pending documents needed and continued to Phase 4 without halting progress.
+### PHASE 3 - Knowledge base (RAG & Ingestion)
+- **Status**: **DONE** *(Initially paused pending source documents; subsequently completed with 16 MedlinePlus documents, 50 chunks, 768d embeddings, and full retrieval in chat — see Phase 3 details below)*
+
 
 ### PHASE 4 - Dashboard, history, privacy
 - **Status**: **DONE**
@@ -246,6 +244,45 @@ Rules: Zero-cost, privacy-first, safety-biased, strict emergency guardrails (112
   - All 85 backend tests passed (`pytest`).
   - All 71 frontend tests passed (`vitest`).
   - Frontend production build clean.
+
+---
+
+### MILESTONE - Multi-turn RAG Context
+- **Status**: **DONE**
+- **Architecture & Implementation**:
+  1. **Strict Pre-screening Guarantee**:
+     - Rule-based emergency detection (`detect_emergency_intent`) executes **before** retrieval, conversation history processing, database queries, and any Gemini AI call.
+     - Emergency messages bypass all RAG retrieval and Gemini calls completely, returning non-diagnostic immediate emergency guidance and 112 instruction.
+  2. **Decoupled Embedding & Retrieval**:
+     - Embedding query strictly uses the latest user message (`req.message`), preventing prior conversation turns from contaminating vector search.
+     - Multi-turn conversation context is provided directly to Gemini in the `contents` conversation payload, enabling resolution of follow-ups and topic shifts without degrading retrieval quality.
+  3. **Bounded Context Window**:
+     - Configurable `MAX_RECENT_TURNS` (default: 6) in `backend/app/config.py` and documented in `backend/.env.example`.
+     - Validates and slices incoming history turns to at most `MAX_RECENT_TURNS`, ensuring turn sequence starts with `role="user"` and alternates roles cleanly for `google.genai` compatibility.
+  4. **Multi-turn Prompting Guardrails**:
+     - Enhanced system prompt instructions: for follow-ups, naturally resolve pronouns and context based on recent messages; when the user shifts to a new health topic, address the new topic directly without dragging forward previous unrelated context; always maintain warm, non-diagnostic Dr. Anahitha persona; adhere to 150-word bounds.
+  5. **Session & Privacy Protection**:
+     - Guest sessions: Zero database writes or storage in Supabase. Guest recent history is maintained strictly in memory on the client side and passed in `req.history`.
+     - Authenticated sessions: Conversations tracked with `conversation_id`, messages saved with user isolation, and `get_recent_conversation_messages` enforces strict user-level RLS filtering.
+  6. **Frontend Integration**:
+     - `ChatPage.jsx` tracks `conversationId` state, automatically sends up to 6 recent non-emergency, non-error message turns (`{ role, content }`) and `conversation_id: conversationId || null`, updates `conversationId` on responses, and resets on chat clear.
+- **What was tested**:
+  - `backend/tests/test_multiturn_rag.py` (9 tests):
+    - `test_followup_question_depends_on_previous_message`: Verifies Gemini receives prior context to answer follow-ups correctly.
+    - `test_followup_question_changes_topic`: Verifies topic change is cleanly handled and retrieval focuses solely on new query.
+    - `test_empty_conversation_history`: Verifies normal behavior when `history=[]`.
+    - `test_build_gemini_contents_max_turns_truncation`: Verifies history exceeding `MAX_RECENT_TURNS` is truncated to the bounded limit and leading turn is user.
+    - `test_chat_endpoint_enforces_max_recent_turns`: Verifies endpoint clamps large history payload to `MAX_RECENT_TURNS`.
+    - `test_guest_session_context_without_storing_data`: Verifies guest context works and stores zero records in Supabase.
+    - `test_authenticated_conversation_persistence_and_rls`: Verifies authenticated sessions persist turns and enforce user RLS isolation.
+    - `test_emergency_bypasses_retrieval_and_gemini_even_with_history`: Verifies acute emergency with history bypasses both retrieval and Gemini.
+    - `test_existing_retrieval_and_citation_behavior_unchanged`: Verifies citations, thresholds (0.52), and source payloads remain intact.
+  - `frontend/src/pages/ChatPage.test.jsx`:
+    - `sends history and conversation_id in follow-up chat requests`: Verifies initial turn sends empty history / null `conversation_id`, follow-up turn includes formatted recent history and `conversation_id`.
+  - All 94 backend tests passed (`pytest`).
+  - All 72 frontend tests passed (`vitest`).
+  - Frontend production build clean (`npm run build`).
+
 
 
 

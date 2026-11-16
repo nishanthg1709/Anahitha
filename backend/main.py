@@ -5,7 +5,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.config import ALLOWED_CORS_ORIGINS, is_gemini_api_key_set, get_gemini_model, get_gemini_fallback_model
+from app.config import (
+    ALLOWED_CORS_ORIGINS,
+    is_gemini_api_key_set,
+    get_gemini_model,
+    get_gemini_fallback_model,
+    MAX_RECENT_TURNS,
+)
 from app.limiter import rate_limiter
 from app.healthcare.emergency import detect_emergency, EmergencyCheckResult
 from app.chat_service import generate_companion_reply
@@ -54,6 +60,10 @@ class ScreenRequest(BaseModel):
 
 ChatMode = Literal["symptoms", "info", "guidance", "wellness", "chat"]
 
+class MessageTurn(BaseModel):
+    role: Literal["user", "assistant", "model"] = Field(..., description="Role of the participant")
+    content: str = Field(..., max_length=1000, description="Content of the message turn")
+
 class SourceItem(BaseModel):
     title: str = Field(..., description="Title of the trusted health source")
     url: str = Field(..., description="Official URL of the source article")
@@ -62,6 +72,8 @@ class SourceItem(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000, description="User's query (max 1000 characters)")
     mode: ChatMode = Field(default="chat", description="Conversation mode")
+    conversation_id: Optional[str] = Field(default=None, description="Optional conversation ID for authenticated users")
+    history: Optional[List[MessageTurn]] = Field(default=None, description="Recent conversation turns (up to MAX_RECENT_TURNS)")
 
 class ChatResponse(BaseModel):
     reply: str
@@ -72,6 +84,7 @@ class ChatResponse(BaseModel):
     helpline: Optional[str] = None
     note: Optional[str] = None
     sources: List[SourceItem] = Field(default_factory=list, description="Retrieved trusted health sources cited in the reply")
+    conversation_id: Optional[str] = Field(default=None, description="Active conversation ID for authenticated sessions")
     error: Optional[str] = None
 
 class ProfileUpdateRequest(BaseModel):
@@ -99,11 +112,13 @@ def chat_endpoint(req: ChatRequest, request: Request):
     """
     Main conversational endpoint for Dr. Anahitha.
     1. Checks rate limit (20 req/min per IP).
-    2. Runs rule-based emergency detection BEFORE any Gemini call.
-    3. If emergency triggered, returns guidance immediately with emergency=true (no AI call).
-    4. Otherwise, calls Gemini API with mode-specific instructions.
-    5. Returns friendly fallback on AI failure (never crashes).
-    6. If user is authenticated, saves message history. If user is guest, stores nothing.
+    2. Runs rule-based emergency detection BEFORE any conversation processing, retrieval, or Gemini call.
+    3. If emergency triggered, returns guidance immediately with emergency=true (no AI/retrieval call).
+    4. Resolves recent conversation context bounded by MAX_RECENT_TURNS.
+    5. Retrieves top chunks using the latest user query.
+    6. Calls Gemini with multi-turn context and retrieved medical excerpts.
+    7. Returns friendly fallback on AI failure (never crashes).
+    8. If user is authenticated, saves message history. If user is guest, stores nothing.
     """
     # 1. Rate limiting (20 requests per minute per IP)
     rate_limiter.check_rate_limit(request)
@@ -111,17 +126,19 @@ def chat_endpoint(req: ChatRequest, request: Request):
     # Check for authenticated user (returns None for guests)
     user = get_optional_user(request)
 
-    # 2. Safety screening: must run BEFORE calling Gemini or any retrieval
+    # 2. Safety screening: must run BEFORE any conversation processing, retrieval, or Gemini call
     emergency_result = detect_emergency(req.message)
     if emergency_result.is_emergency:
         reply_text = emergency_result.urgent_guidance or "These symptoms can be a sign of a serious emergency. Call 112 now."
+        saved_conv_id = None
         if user:
-            db.save_chat_message(
+            saved_conv_id = db.save_chat_message(
                 user_id=user["id"],
                 mode=req.mode,
                 user_content=req.message,
                 assistant_content=reply_text,
                 is_emergency=True,
+                conversation_id=req.conversation_id,
             )
 
         return ChatResponse(
@@ -133,16 +150,41 @@ def chat_endpoint(req: ChatRequest, request: Request):
             helpline=emergency_result.helpline,
             note=emergency_result.note,
             sources=[],
+            conversation_id=saved_conv_id or req.conversation_id,
         )
 
-    # 3. Retrieval (post-emergency check): retrieve top chunks above similarity threshold
+    # 3. Resolve recent conversation history (bounded by MAX_RECENT_TURNS)
+    # Guest sessions pass history via req.history (never stored in DB)
+    # Authenticated sessions can load from DB by conversation_id or use req.history
+    conversation_turns: List[Dict[str, str]] = []
+    if req.history:
+        for t in req.history:
+            role_norm = "assistant" if t.role in ("assistant", "model") else "user"
+            conversation_turns.append({"role": role_norm, "content": t.content})
+    elif user and req.conversation_id:
+        db_msgs = db.get_recent_conversation_messages(
+            user_id=user["id"],
+            conversation_id=req.conversation_id,
+            limit=MAX_RECENT_TURNS,
+        )
+        for m in db_msgs:
+            if not m.get("is_emergency"):
+                role_norm = "user" if m.get("sender") == "user" else "assistant"
+                conversation_turns.append({"role": role_norm, "content": m.get("content", "")})
+
+    # Bound context by MAX_RECENT_TURNS
+    bounded_history = conversation_turns[-MAX_RECENT_TURNS:] if conversation_turns else None
+
+    # 4. Retrieval (post-emergency check): retrieve top chunks above similarity threshold
+    # IMPORTANT: Uses the latest user message for retrieval; does not blindly concatenate full history
     retrieved_chunks = retrieve_knowledge(req.message)
 
-    # 4. Call Gemini via official google-genai SDK with retrieved medical excerpts
+    # 5. Call Gemini via official google-genai SDK with multi-turn context and retrieved medical excerpts
     reply_text, error_msg = generate_companion_reply(
         req.message,
         mode=req.mode,
         retrieved_chunks=retrieved_chunks,
+        history=bounded_history,
     )
 
     # Extract distinct source citations to return to frontend
@@ -160,20 +202,23 @@ def chat_endpoint(req: ChatRequest, request: Request):
                 )
             )
 
-    # Save to history ONLY if logged in (guests store nothing)
+    # 6. Save to history ONLY if logged in (guests store nothing)
+    saved_conv_id = None
     if user:
-        db.save_chat_message(
+        saved_conv_id = db.save_chat_message(
             user_id=user["id"],
             mode=req.mode,
             user_content=req.message,
             assistant_content=reply_text,
             is_emergency=False,
+            conversation_id=req.conversation_id,
         )
 
     return ChatResponse(
         reply=reply_text,
         emergency=False,
         sources=response_sources,
+        conversation_id=saved_conv_id or req.conversation_id,
         error=error_msg,
     )
 

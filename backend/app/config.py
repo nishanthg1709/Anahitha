@@ -40,6 +40,16 @@ def is_trusted_proxy_enabled() -> bool:
     """Returns True if the backend is configured behind a trusted reverse proxy."""
     return os.getenv("TRUSTED_PROXY", "false").strip().lower() == "true"
 
+def get_max_recent_turns() -> int:
+    """Configurable limit of recent turns to include in multi-turn conversation context."""
+    try:
+        val = int(os.getenv("MAX_RECENT_TURNS", "6"))
+        return max(1, val)
+    except ValueError:
+        return 6
+
+MAX_RECENT_TURNS = get_max_recent_turns()
+
 from typing import List
 
 # Allowed CORS origins (read from environment variable, falling back to http://localhost:5173)

@@ -51,6 +51,7 @@ export default function ChatPage() {
   const [inputMessage, setInputMessage] = useState('')
   const [isThinking, setIsThinking] = useState(false)
   const [waitDuration, setWaitDuration] = useState(0)
+  const [conversationId, setConversationId] = useState(null)
 
   // Voice state (Phase 5 - Web Speech API)
   const [isListening, setIsListening] = useState(false)
@@ -313,10 +314,26 @@ export default function ChatPage() {
         reqHeaders['Authorization'] = `Bearer ${session.access_token}`
       }
 
+      // Prepare recent conversation history (excluding system welcome, emergency alerts, and errors)
+      const recentHistory = messages
+        .filter((m) => !m.isEmergency && !m.isError && m.id !== 'welcome' && !String(m.id).startsWith('welcome-'))
+        .slice(-6)
+        .map((m) => ({
+          role: m.sender === 'user' ? 'user' : 'assistant',
+          content: m.text,
+        }))
+
+      const payload = {
+        message: trimmed,
+        mode: modeToUse,
+        history: recentHistory,
+        conversation_id: conversationId || null,
+      }
+
       const response = await fetch('http://127.0.0.1:8000/api/chat', {
         method: 'POST',
         headers: reqHeaders,
-        body: JSON.stringify({ message: trimmed, mode: modeToUse }),
+        body: JSON.stringify(payload),
       })
 
       if (!response.ok) {
@@ -324,6 +341,10 @@ export default function ChatPage() {
       }
 
       const data = await response.json()
+
+      if (data.conversation_id) {
+        setConversationId(data.conversation_id)
+      }
 
       // If backend flagged emergency, show the exact same emergency card
       if (data.emergency) {
@@ -375,6 +396,7 @@ export default function ChatPage() {
   }
 
   const handleResetChat = () => {
+    setConversationId(null)
     setMessages([
       {
         id: `welcome-${Date.now()}`,

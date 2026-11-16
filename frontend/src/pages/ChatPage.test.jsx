@@ -358,6 +358,70 @@ describe('ChatPage Component', () => {
     const sourceLink = screen.getByRole('link', { name: /healthy sleep/i })
     expect(sourceLink.getAttribute('href')).toBe('https://medlineplus.gov/healthysleep.html')
   })
+
+  // --- 6. Multi-turn History and Conversation Context ---
+
+  it('sends history and conversation_id in follow-up chat requests', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          reply: 'Adults need 7-9 hours of sleep per night.',
+          emergency: false,
+          conversation_id: 'conv-test-123',
+          error: null,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          reply: 'To improve sleep hygiene, maintain a consistent bedtime schedule.',
+          emergency: false,
+          conversation_id: 'conv-test-123',
+          error: null,
+        }),
+      })
+
+    render(
+      <MemoryRouter>
+        <ChatPage />
+      </MemoryRouter>
+    )
+
+    const input = screen.getByLabelText(/message dr\. anahitha/i)
+    const sendBtn = screen.getByLabelText(/send message/i)
+
+    // First turn
+    fireEvent.change(input, { target: { value: 'How much sleep do I need?' } })
+    fireEvent.click(sendBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText(/adults need 7-9 hours of sleep per night/i)).toBeDefined()
+    })
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const firstCallBody = JSON.parse(fetchSpy.mock.calls[0][1].body)
+    expect(firstCallBody.message).toBe('How much sleep do I need?')
+    expect(firstCallBody.conversation_id).toBeNull()
+    expect(firstCallBody.history).toEqual([])
+
+    // Second turn (follow-up)
+    fireEvent.change(input, { target: { value: 'What if I cannot sleep that much?' } })
+    fireEvent.click(sendBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText(/to improve sleep hygiene/i)).toBeDefined()
+    })
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    const secondCallBody = JSON.parse(fetchSpy.mock.calls[1][1].body)
+    expect(secondCallBody.message).toBe('What if I cannot sleep that much?')
+    expect(secondCallBody.conversation_id).toBe('conv-test-123')
+    expect(secondCallBody.history).toEqual([
+      { role: 'user', content: 'How much sleep do I need?' },
+      { role: 'assistant', content: 'Adults need 7-9 hours of sleep per night.' },
+    ])
+  })
 })
 
 // Helper function to find element within container

@@ -1,9 +1,14 @@
 import time
 import logging
-from typing import Tuple, Optional
+from typing import Tuple, Optional, List, Dict, Any
 from google import genai
 from google.genai import types
-from app.config import get_gemini_model, get_gemini_api_key, get_gemini_fallback_model
+from app.config import (
+    get_gemini_model,
+    get_gemini_api_key,
+    get_gemini_fallback_model,
+    MAX_RECENT_TURNS,
+)
 
 logger = logging.getLogger("anahitha.chat")
 
@@ -35,9 +40,22 @@ FRIENDLY_ERROR_MESSAGE = (
     "please consult a healthcare provider or dial 112."
 )
 
-def build_system_instruction(mode: str, retrieved_chunks: Optional[list] = None) -> str:
+def build_system_instruction(
+    mode: str,
+    retrieved_chunks: Optional[list] = None,
+    has_history: bool = False,
+) -> str:
     extra = MODE_INSTRUCTIONS.get(mode, MODE_INSTRUCTIONS["chat"])
     prompt = f"{BASE_SYSTEM_INSTRUCTION}\n\n{extra}"
+
+    if has_history:
+        prompt += (
+            "\n\nCONVERSATION CONTEXT & FOLLOW-UP GUIDANCE:\n"
+            "You are conversing across multiple turns with the user. "
+            "Use the recent conversation context to understand follow-up questions, pronouns, or clarifications. "
+            "If the user changes to a new topic, pivot smoothly to address their new topic. "
+            "Always uphold your persona as Dr. Anahitha and all clinical safety constraints."
+        )
 
     if retrieved_chunks:
         context_blocks = []
@@ -59,10 +77,57 @@ def build_system_instruction(mode: str, retrieved_chunks: Optional[list] = None)
         )
     return prompt
 
+def build_gemini_contents(
+    message: str,
+    history: Optional[List[Dict[str, str]]] = None,
+    max_turns: int = MAX_RECENT_TURNS,
+) -> Any:
+    """
+    Constructs the contents argument for Gemini API.
+    - If no history, returns single string message.
+    - If history present, constructs alternating types.Content turns bounded by max_turns.
+    - Ensures leading turn is user role and final turn is the current user query.
+    """
+    if not history:
+        return message
+
+    recent = history[-max_turns:]
+    contents: List[types.Content] = []
+
+    for turn in recent:
+        role_raw = turn.get("role", "user")
+        role = "model" if role_raw in ("assistant", "model", "anahitha") else "user"
+        text = str(turn.get("content", "")).strip()
+        if not text:
+            continue
+
+        if contents and contents[-1].role == role:
+            # Merge consecutive messages of same role to maintain strict alternation
+            contents[-1].parts[0].text += f"\n{text}"
+        else:
+            contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text)]))
+
+    # Gemini requires conversation turns to begin with 'user'
+    while contents and contents[0].role == "model":
+        contents.pop(0)
+
+    # Append current message as final user turn
+    if contents and contents[-1].role == "user":
+        contents[-1].parts[0].text += f"\n{message}"
+    else:
+        contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
+
+    # If only one user turn remains, return plain string
+    if len(contents) == 1 and contents[0].role == "user":
+        return contents[0].parts[0].text
+
+    return contents
+
 def generate_companion_reply(
     message: str,
     mode: str = "chat",
     retrieved_chunks: Optional[list] = None,
+    history: Optional[List[Dict[str, str]]] = None,
 ) -> Tuple[str, Optional[str]]:
     """
     Calls Gemini using the official google-genai SDK.
@@ -82,7 +147,16 @@ def generate_companion_reply(
     start_time = time.time()
     primary_model = get_gemini_model()
     fallback_model = get_gemini_fallback_model()
-    system_instruction = build_system_instruction(mode, retrieved_chunks=retrieved_chunks)
+    system_instruction = build_system_instruction(
+        mode,
+        retrieved_chunks=retrieved_chunks,
+        has_history=bool(history and len(history) > 0),
+    )
+    contents_payload = build_gemini_contents(
+        message,
+        history=history,
+        max_turns=MAX_RECENT_TURNS,
+    )
 
     # Google API minimum deadline is 10s (10000ms).
     # Setting attempts=1 avoids exponential backoff loops and ensures wait stays under ~15s.
@@ -97,7 +171,7 @@ def generate_companion_reply(
 
         response = client.models.generate_content(
             model=primary_model,
-            contents=message,
+            contents=contents_payload,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 temperature=0.7,
@@ -156,7 +230,7 @@ def generate_companion_reply(
                 fb_client = genai.Client(api_key=api_key, http_options=fb_http_opts)
                 fallback_resp = fb_client.models.generate_content(
                     model=fallback_model,
-                    contents=message,
+                    contents=contents_payload,
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
                         temperature=0.7,

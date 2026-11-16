@@ -119,6 +119,32 @@ class ChatDatabase:
 
             return result
 
+    def get_recent_conversation_messages(
+        self,
+        user_id: str,
+        conversation_id: str,
+        limit: int = 6,
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieves recent messages for a specific conversation belonging to user_id.
+        Enforces strict Row Level Security (RLS): Returns empty list if conversation does not belong to user_id.
+        """
+        if not user_id or not conversation_id:
+            return []
+
+        with self._lock:
+            conv = self._conversations.get(conversation_id)
+            if not conv or conv.get("user_id") != user_id:
+                # RLS: Cannot read another user's conversation or nonexistent conversation
+                return []
+
+            conv_msgs = [
+                m for m in self._messages
+                if m.get("conversation_id") == conversation_id and m.get("user_id") == user_id
+            ]
+            conv_msgs.sort(key=lambda m: m["created_at"])
+            return conv_msgs[-limit:] if limit > 0 else conv_msgs
+
     def delete_conversation(self, user_id: str, conversation_id: str) -> bool:
         """
         Deletes a specific conversation and its associated messages.
