@@ -22,7 +22,7 @@ export default function SettingsPage() {
     setIsDeleting(true)
     setErrorMsg(null)
     try {
-      const token = session?.access_token || 'mock-dev-token'
+      const token = session?.access_token || ''
       const response = await fetch('http://127.0.0.1:8000/api/user/data', {
         method: 'DELETE',
         headers: {
@@ -32,7 +32,7 @@ export default function SettingsPage() {
       })
 
       if (!response.ok) {
-        throw new Error(`Deletion failed (HTTP ${response.status})`)
+        throw new Error('Data deletion request could not be completed. Please try again.')
       }
 
       await signOut()
@@ -170,8 +170,8 @@ export default function SettingsPage() {
       )}
 
       {/* Footer */}
-      <footer className="text-center p-4 text-[11px] text-plum/50">
-        Demo only. Please don't share real personal health details.
+      <footer className="text-center p-4 text-xs text-plum/70 border-t border-lavender/30">
+        <p>ANAHITHA — Account settings and data controls • For medical emergencies, dial 112</p>
       </footer>
     </div>
   )

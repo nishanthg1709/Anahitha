@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import PrivacyPage from './PrivacyPage'
 import SettingsPage from './SettingsPage'
 import HistoryPage from './HistoryPage'
+import DashboardPage from './DashboardPage'
+import FloatingEmergencyButton from '../components/FloatingEmergencyButton'
 import { AuthProvider } from '../context/AuthContext'
 
 beforeEach(() => {
@@ -20,8 +22,8 @@ describe('Phase 4 Pages: Privacy, Settings, and History', () => {
       </MemoryRouter>
     )
 
-    // Demo only
-    expect(screen.getByText(/demonstration prototype only/i)).toBeDefined()
+    // Educational scope notice
+    expect(screen.getByText(/educational scope & non-clinical boundaries/i)).toBeDefined()
     // Do not share real health details
     expect(screen.getByText(/do not share real personal health details/i)).toBeDefined()
     // Data stored in Supabase
@@ -97,6 +99,53 @@ describe('Phase 4 Pages: Privacy, Settings, and History', () => {
     // Expanded view should now show both messages
     expect(screen.getByText('What is a good evening routine?')).toBeDefined()
     expect(screen.getByText('Dim lights 1 hour before sleep.')).toBeDefined()
+  })
+
+  it('DashboardPage renders accessible links to Profile and Settings', () => {
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <DashboardPage />
+        </MemoryRouter>
+      </AuthProvider>
+    )
+
+    // Check header links
+    const profileLinks = screen.getAllByRole('link', { name: /profile/i })
+    expect(profileLinks.length).toBeGreaterThan(0)
+    expect(profileLinks[0].getAttribute('href')).toBe('/profile')
+
+    const settingsLinks = screen.getAllByRole('link', { name: /settings/i })
+    expect(settingsLinks.length).toBeGreaterThan(0)
+    expect(settingsLinks[0].getAttribute('href')).toBe('/settings')
+  })
+
+  it('FloatingEmergencyButton is hidden on /chat and /emergency to prevent UI overlap', () => {
+    // Hidden on /chat
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <FloatingEmergencyButton />
+      </MemoryRouter>
+    )
+    expect(screen.queryByRole('complementary', { name: /quick emergency helpline/i })).toBeNull()
+    unmount()
+
+    // Hidden on /emergency
+    const { unmount: unmountEmergency } = render(
+      <MemoryRouter initialEntries={['/emergency']}>
+        <FloatingEmergencyButton />
+      </MemoryRouter>
+    )
+    expect(screen.queryByRole('complementary', { name: /quick emergency helpline/i })).toBeNull()
+    unmountEmergency()
+
+    // Visible on /
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <FloatingEmergencyButton />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('complementary', { name: /quick emergency helpline/i })).toBeDefined()
   })
 })
 

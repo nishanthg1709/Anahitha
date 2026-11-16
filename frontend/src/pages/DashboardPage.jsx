@@ -8,7 +8,7 @@ import {
   PhoneCall,
   User,
   Heart,
-  Calendar,
+  Settings as SettingsIcon,
   AlertTriangle,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -35,18 +35,34 @@ export default function DashboardPage() {
           <span className="font-serif font-bold text-lg text-plum">ANAHITHA</span>
         </Link>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           <Link
             to="/history"
-            className="text-xs font-semibold text-plum/70 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1"
+            className="text-xs font-semibold text-plum/80 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1"
           >
             <Clock className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">History</span>
           </Link>
 
+          <Link
+            to="/profile"
+            className="text-xs font-semibold text-plum/80 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1"
+          >
+            <User className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Profile</span>
+          </Link>
+
+          <Link
+            to="/settings"
+            className="text-xs font-semibold text-plum/80 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1"
+          >
+            <SettingsIcon className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Settings</span>
+          </Link>
+
           <button
             onClick={handleLogout}
-            className="text-xs font-semibold text-plum/70 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1 cursor-pointer"
+            className="text-xs font-semibold text-plum/80 hover:text-plum px-3 py-1.5 rounded-lg hover:bg-lavender-light/40 transition-colors flex items-center space-x-1 cursor-pointer"
             aria-label="Log out"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -64,7 +80,7 @@ export default function DashboardPage() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl w-full mx-auto p-4 sm:p-8 space-y-6">
+      <main className="max-w-5xl w-full mx-auto p-4 sm:p-8 space-y-6">
         {/* Welcome Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-lavender/60 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
@@ -75,8 +91,8 @@ export default function DashboardPage() {
               <h1 className="font-serif text-2xl font-bold text-plum">
                 Welcome back, {displayName}
               </h1>
-              <p className="text-xs text-plum/60 font-medium">
-                Signed in as <span className="font-mono text-plum/80">{user?.email}</span>
+              <p className="text-xs text-plum/70 font-medium">
+                Signed in as <span className="font-mono text-plum/90">{user?.email}</span>
               </p>
             </div>
           </div>
@@ -92,7 +108,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Dashboard Quick Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             to="/chat"
             className="p-5 rounded-2xl bg-white border border-lavender/60 hover:border-plum/40 hover:shadow-md transition-all group"
@@ -101,7 +117,7 @@ export default function DashboardPage() {
               <MessageSquare className="w-5 h-5 text-plum" />
             </div>
             <h2 className="font-serif font-bold text-base text-plum mb-1">New Session</h2>
-            <p className="text-xs text-plum/60 leading-relaxed">
+            <p className="text-xs text-plum/70 leading-relaxed">
               Consult Dr. Anahitha for symptom organization or daily wellness support.
             </p>
           </Link>
@@ -114,22 +130,56 @@ export default function DashboardPage() {
               <Clock className="w-5 h-5 text-plum" />
             </div>
             <h2 className="font-serif font-bold text-base text-plum mb-1">Saved History</h2>
-            <p className="text-xs text-plum/60 leading-relaxed">
+            <p className="text-xs text-plum/70 leading-relaxed">
               Review saved questions and assistant notes from prior sessions.
             </p>
           </Link>
 
           <Link
-            to="/emergency"
-            className="p-5 rounded-2xl bg-red-50/60 border border-emergency-red/30 hover:border-emergency-red hover:shadow-md transition-all group"
+            to="/profile"
+            className="p-5 rounded-2xl bg-white border border-lavender/60 hover:border-plum/40 hover:shadow-md transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-emergency-red text-white flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-lavender-light/60 flex items-center justify-center text-plum mb-3 group-hover:scale-105 transition-transform">
+              <User className="w-5 h-5 text-plum" />
+            </div>
+            <h2 className="font-serif font-bold text-base text-plum mb-1">Profile</h2>
+            <p className="text-xs text-plum/70 leading-relaxed">
+              Manage your display name and view account session details.
+            </p>
+          </Link>
+
+          <Link
+            to="/settings"
+            className="p-5 rounded-2xl bg-white border border-lavender/60 hover:border-plum/40 hover:shadow-md transition-all group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-blush/60 flex items-center justify-center text-plum mb-3 group-hover:scale-105 transition-transform">
+              <SettingsIcon className="w-5 h-5 text-plum" />
+            </div>
+            <h2 className="font-serif font-bold text-base text-plum mb-1">Settings</h2>
+            <p className="text-xs text-plum/70 leading-relaxed">
+              Configure language preferences and access data management tools.
+            </p>
+          </Link>
+        </div>
+
+        {/* Emergency Access Banner */}
+        <div className="p-5 rounded-2xl bg-red-50/60 border border-emergency-red/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-emergency-red text-white flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5 fill-current" />
             </div>
-            <h2 className="font-serif font-bold text-base text-emergency-red mb-1">Emergency 112</h2>
-            <p className="text-xs text-plum/70 leading-relaxed">
-              Immediate tap-to-call 112 and verified Red Cross / WHO first-aid guides.
-            </p>
+            <div>
+              <h3 className="font-serif font-bold text-sm text-emergency-red">Emergency Protocol (Call 112)</h3>
+              <p className="text-xs text-plum/70">
+                In acute medical crises, immediately dial 112 or view verified first-aid guidance.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/emergency"
+            className="px-4 py-2 rounded-xl bg-emergency-red text-white text-xs font-bold hover:bg-red-700 transition-colors shrink-0"
+          >
+            View Emergency Guides
           </Link>
         </div>
 
@@ -137,7 +187,7 @@ export default function DashboardPage() {
         <div className="p-4 rounded-2xl bg-white border border-lavender/60 text-xs text-plum/80 flex items-start space-x-3">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-semibold text-plum">Data Security & Row Level Security (RLS)</p>
+            <p className="font-semibold text-plum">Data Security &amp; Row Level Security (RLS)</p>
             <p className="text-plum/70 leading-relaxed">
               Your conversations are isolated by Supabase Row Level Security. Only you can access your saved history. Guest sessions are never stored.
             </p>
@@ -146,8 +196,8 @@ export default function DashboardPage() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center p-4 text-[11px] text-plum/50">
-        Demo only. Please don't share real personal health details.
+      <footer className="text-center p-4 text-xs text-plum/70 border-t border-lavender/30">
+        <p>ANAHITHA — Educational Healthcare AI Companion • For medical emergencies, dial 112</p>
       </footer>
     </div>
   )

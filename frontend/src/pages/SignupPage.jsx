@@ -156,8 +156,8 @@ export default function SignupPage() {
         </div>
       </main>
 
-      <footer className="max-w-md w-full mx-auto text-center text-[11px] text-plum/50">
-        Demo only. Please do not submit real clinical or confidential details.
+      <footer className="max-w-md w-full mx-auto text-center text-xs text-plum/70">
+        ANAHITHA — Educational Healthcare Companion • For emergencies, call 112
       </footer>
     </div>
   )

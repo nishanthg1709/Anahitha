@@ -29,7 +29,7 @@ export default function HistoryPage() {
     setLoading(true)
     setErrorMsg(null)
     try {
-      const token = session?.access_token || 'mock-dev-token'
+      const token = session?.access_token || ''
       const response = await fetch('http://127.0.0.1:8000/api/chat/history', {
         headers: {
           'Content-Type': 'application/json',
@@ -38,7 +38,7 @@ export default function HistoryPage() {
       })
 
       if (!response.ok) {
-        throw new Error(`Server returned HTTP ${response.status}`)
+        throw new Error('Unable to retrieve conversation history. Please try again.')
       }
 
       const data = await response.json()
@@ -63,7 +63,7 @@ export default function HistoryPage() {
     setErrorMsg(null)
     setSuccessMsg(null)
     try {
-      const token = session?.access_token || 'mock-dev-token'
+      const token = session?.access_token || ''
       const response = await fetch(`http://127.0.0.1:8000/api/chat/conversations/${conversationId}`, {
         method: 'DELETE',
         headers: {
@@ -73,7 +73,7 @@ export default function HistoryPage() {
       })
 
       if (!response.ok) {
-        throw new Error(`Delete failed (HTTP ${response.status})`)
+        throw new Error('Delete operation failed. Please try again.')
       }
 
       setHistoryData((prev) => prev.filter((c) => c.id !== conversationId))
@@ -134,28 +134,33 @@ export default function HistoryPage() {
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Isolated to your account via Supabase Row Level Security (RLS).</span>
           </div>
-          <span className="text-[10px] bg-lavender-light px-2 py-0.5 rounded-md font-mono">
-            GET /api/chat/history
+          <span className="text-[10px] text-plum/70 bg-lavender-light px-2.5 py-1 rounded-full font-medium">
+            Private Storage
           </span>
         </div>
 
         {successMsg && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center space-x-2">
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center space-x-2" role="status">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="p-4 rounded-xl bg-red-50 border border-emergency-red/30 text-emergency-red text-xs space-y-1">
+          <div className="p-4 rounded-xl bg-red-50 border border-emergency-red/30 text-emergency-red text-xs space-y-1" role="alert">
             <p className="font-semibold">Notice</p>
             <p>{errorMsg}</p>
           </div>
         )}
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-plum/60 animate-pulse">
-            Loading your conversation history...
+          <div className="space-y-3" aria-busy="true" aria-live="polite">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="bg-white rounded-2xl border border-lavender/60 p-5 shadow-xs animate-pulse space-y-3">
+                <div className="h-4 bg-lavender-light/70 rounded w-1/3" />
+                <div className="h-3 bg-lavender-light/40 rounded w-1/2" />
+              </div>
+            ))}
           </div>
         ) : historyData.length === 0 ? (
           <div className="bg-white rounded-3xl p-10 text-center border border-lavender/60 space-y-3">
@@ -163,7 +168,7 @@ export default function HistoryPage() {
               <MessageSquare className="w-6 h-6" />
             </div>
             <h2 className="font-serif font-bold text-lg text-plum">No Saved Conversations Yet</h2>
-            <p className="text-xs text-plum/60 max-w-sm mx-auto">
+            <p className="text-xs text-plum/70 max-w-sm mx-auto">
               Conversations you have while logged in will be safely recorded here for your review.
             </p>
             <div className="pt-2">
@@ -256,8 +261,8 @@ export default function HistoryPage() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center p-4 text-[11px] text-plum/50">
-        Demo only. Please don't share real personal health details.
+      <footer className="text-center p-4 text-xs text-plum/70 border-t border-lavender/30">
+        <p>ANAHITHA — Saved conversations are protected by account Row Level Security (RLS)</p>
       </footer>
     </div>
   )

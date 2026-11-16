@@ -487,10 +487,10 @@ export default function ChatPage() {
         </div>
       </header>
 
-      {/* 6) Small Notice */}
-      <div className="bg-lavender-light/30 border-b border-lavender/40 px-4 py-1.5 text-center">
-        <p className="text-[11px] text-plum/70 font-medium">
-          Demo only. Please don't share real personal health details.
+      {/* 6) Disclaimers & Safety Strip */}
+      <div className="bg-lavender-light/40 border-b border-lavender/40 px-4 py-1.5 text-center">
+        <p className="text-[11px] text-plum/80 font-medium">
+          Educational guidance only • Not a substitute for professional medical care • In an emergency, dial 112
         </p>
       </div>
 
@@ -509,7 +509,8 @@ export default function ChatPage() {
                 key={mode.id}
                 type="button"
                 onClick={() => setActiveMode(mode.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-all ${
+                aria-label={`Switch to ${mode.label} mode`}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
                   isActive
                     ? 'bg-plum text-white shadow-sm ring-2 ring-plum/20'
                     : 'bg-white text-plum/80 border border-lavender hover:bg-lavender-light/50'
@@ -715,7 +716,7 @@ export default function ChatPage() {
 
           {/* 4) Typing Indicator & >5s Wait Warning */}
           {isThinking && (
-            <div data-testid="typing-indicator" className="flex items-start space-x-3">
+            <div data-testid="typing-indicator" aria-live="polite" className="flex items-start space-x-3">
               <div className="w-8 h-8 rounded-full bg-plum flex items-center justify-center text-white shrink-0 shadow-sm mt-1">
                 <Bot className="w-4 h-4 text-rose" />
               </div>
@@ -775,6 +776,7 @@ export default function ChatPage() {
           {isListening && (
             <div
               data-testid="listening-indicator"
+              aria-live="polite"
               className="flex items-center space-x-2 px-3.5 py-2.5 bg-blush/80 rounded-xl mb-2 text-xs font-semibold text-plum border border-rose/40 animate-pulse shadow-xs"
             >
               <span className="w-2.5 h-2.5 rounded-full bg-emergency-red animate-ping" />
@@ -794,6 +796,7 @@ export default function ChatPage() {
           {speechError && (
             <div
               data-testid="voice-error-banner"
+              role="alert"
               className="flex items-center justify-between px-3.5 py-2 bg-amber-50 rounded-xl mb-2 text-xs text-amber-900 border border-amber-300 shadow-xs"
             >
               <span>{speechError}</span>
@@ -813,16 +816,16 @@ export default function ChatPage() {
               e.preventDefault()
               handleSendMessage()
             }}
-            className="rounded-2xl bg-white border border-lavender shadow-md p-2.5 focus-within:border-plum/50 focus-within:ring-2 focus-within:ring-lavender transition-all"
+            className="rounded-2xl bg-white border border-lavender shadow-md p-2 sm:p-2.5 focus-within:border-plum/50 focus-within:ring-2 focus-within:ring-lavender transition-all"
           >
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1.5 sm:space-x-2">
               <input
                 type="text"
                 value={inputMessage}
                 maxLength={1000}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={`Ask Dr. Anahitha in ${MODES.find((m) => m.id === activeMode)?.label} mode (English only)...`}
-                className="flex-grow bg-transparent px-3 py-2 text-sm text-plum placeholder-plum/40 focus:outline-none"
+                placeholder={`Ask Dr. Anahitha in ${MODES.find((m) => m.id === activeMode)?.label} mode...`}
+                className="flex-grow bg-transparent px-2.5 sm:px-3 py-2 text-sm text-plum placeholder-plum/60 focus:outline-none min-w-0"
                 aria-label="Message Dr. Anahitha"
               />
 
@@ -833,7 +836,7 @@ export default function ChatPage() {
                   onClick={isListening ? stopListening : startListening}
                   disabled={isThinking}
                   data-testid="mic-button"
-                  className={`p-3 rounded-xl transition-all shrink-0 shadow-sm ${
+                  className={`p-2.5 sm:p-3 rounded-xl transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
                     isListening
                       ? 'bg-emergency-red text-white hover:bg-red-700 animate-pulse'
                       : 'bg-lavender-light text-plum hover:bg-lavender hover:text-plum'
@@ -852,7 +855,7 @@ export default function ChatPage() {
               <button
                 type="submit"
                 disabled={!inputMessage.trim() || isThinking}
-                className="p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm"
+                className="p-2.5 sm:p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
                 aria-label="Send message"
               >
                 <Send className="w-4 h-4 text-rose" />
@@ -863,17 +866,17 @@ export default function ChatPage() {
             {!isSpeechRecognitionSupported && (
               <div
                 data-testid="voice-unsupported-note"
-                className="text-[11px] text-plum/60 italic px-1 pt-1.5"
+                className="text-[11px] text-plum/70 italic px-1 pt-1.5"
               >
                 Voice input isn't supported in this browser, but you can always type.
               </div>
             )}
 
-            <div className="flex items-center justify-between px-3 pt-2 text-[10px] text-plum/50 border-t border-lavender/30 mt-2">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-2.5 sm:px-3 pt-2 text-[10px] text-plum/70 border-t border-lavender/30 mt-2">
+              <div className="truncate">
                 <span>Mode: <strong>{MODES.find((m) => m.id === activeMode)?.label}</strong> — {MODES.find((m) => m.id === activeMode)?.desc}</span>
               </div>
-              <div>
+              <div className="shrink-0 self-end sm:self-auto">
                 <span className={inputMessage.length >= 950 ? 'text-emergency-red font-bold' : ''}>
                   {inputMessage.length}/1000
                 </span>

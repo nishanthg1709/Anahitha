@@ -37,15 +37,15 @@ export default function PrivacyPage() {
 
         {/* 1. Core Mandatory Disclosures */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-lavender/60 shadow-sm space-y-6">
-          {/* Demo Only */}
+          {/* Educational Scope & Non-Clinical Boundaries */}
           <section className="flex items-start space-x-4">
             <div className="w-10 h-10 rounded-xl bg-blush flex items-center justify-center text-plum shrink-0 mt-0.5">
               <Sparkles className="w-5 h-5 text-plum" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-serif font-bold text-base text-plum">1. Demonstration Prototype Only</h2>
+              <h2 className="font-serif font-bold text-base text-plum">1. Educational Scope &amp; Non-Clinical Boundaries</h2>
               <p className="text-xs text-plum/80 leading-relaxed">
-                ANAHITHA is an experimental technology prototype and educational companion. It is strictly for demonstration purposes and is not a clinical medical device.
+                ANAHITHA is an AI-powered educational wellness companion designed to help organize thoughts about symptoms, explore general health definitions, and plan positive lifestyle habits. It is strictly non-clinical and is not a medical device, physician, therapist, or emergency service.
               </p>
             </div>
           </section>
@@ -132,8 +132,8 @@ export default function PrivacyPage() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center p-4 text-[11px] text-plum/50">
-        Demo only. Please don't share real personal health details.
+      <footer className="text-center p-4 text-xs text-plum/70 border-t border-lavender/30">
+        <p>ANAHITHA — Healthcare &amp; Wellness AI Companion • Educational Use Only</p>
       </footer>
     </div>
   )

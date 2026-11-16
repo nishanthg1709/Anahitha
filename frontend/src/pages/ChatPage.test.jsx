@@ -34,9 +34,9 @@ describe('ChatPage Component', () => {
     expect(call112Btn).toBeDefined()
     expect(call112Btn.getAttribute('href')).toBe('tel:112')
 
-    // Demo notice
+    // Healthcare disclaimer notice
     expect(
-      screen.getByText("Demo only. Please don't share real personal health details.")
+      screen.getByText(/educational guidance only • not a substitute for professional medical care/i)
     ).toBeDefined()
   })
 

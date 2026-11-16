@@ -57,6 +57,18 @@ export default function EmergencySection({ onOpenModal }) {
                 </div>
               </a>
 
+              {onOpenModal && (
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={onOpenModal}
+                    className="text-xs text-plum/70 hover:text-emergency-red font-medium underline underline-offset-4 cursor-pointer"
+                  >
+                    View Emergency Notice &amp; Boundaries →
+                  </button>
+                </div>
+              )}
+
               {/* Outside India Notice */}
               <p className="text-xs text-plum/75 text-center font-medium">
                 Outside India? Dial your local emergency number.

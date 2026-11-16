@@ -103,30 +103,79 @@ export default function Navbar({ onOpenEmergency }) {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white/95 border-b border-lavender px-4 pt-3 pb-6 space-y-3 shadow-xl">
-          {navLinks.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-plum hover:bg-lavender-light transition-colors"
-            >
-              {link.name}
-            </a>
-          ))}
-          <div className="pt-2 border-t border-lavender/50 flex flex-col space-y-2">
-            <Link
-              to="/chat"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full text-center py-2.5 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90"
-            >
-              Start Conversation
-            </Link>
-          </div>
-        </div>
-      )}
+          {/* Mobile Drawer */}
+          {mobileMenuOpen && (
+            <div className="md:hidden bg-white/95 border-b border-lavender px-4 pt-3 pb-6 space-y-3 shadow-xl">
+              {navLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2 rounded-xl text-sm font-medium text-plum hover:bg-lavender-light transition-colors"
+                >
+                  {link.name}
+                </a>
+              ))}
+              <div className="pt-2 border-t border-lavender/50 flex flex-col space-y-2">
+                {user ? (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/history"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    >
+                      Conversation History
+                    </Link>
+                    <Link
+                      to="/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    >
+                      Profile
+                    </Link>
+                    <Link
+                      to="/settings"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    >
+                      Settings
+                    </Link>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pb-1">
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-center py-2 rounded-xl border border-lavender text-plum text-xs font-semibold hover:bg-lavender-light"
+                    >
+                      Log In
+                    </Link>
+                    <Link
+                      to="/signup"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-center py-2 rounded-xl bg-plum text-white text-xs font-semibold hover:bg-plum/90"
+                    >
+                      Sign Up
+                    </Link>
+                  </div>
+                )}
+                <Link
+                  to="/chat"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-center py-2.5 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90 shadow-sm"
+                >
+                  Start Conversation
+                </Link>
+              </div>
+            </div>
+          )}
     </header>
   )
 }

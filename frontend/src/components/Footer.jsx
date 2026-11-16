@@ -1,4 +1,4 @@
-import { HeartHandshake, Phone, Heart, GraduationCap } from 'lucide-react'
+import { HeartHandshake, Phone, Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export default function Footer({ onOpenEmergency }) {
@@ -17,12 +17,8 @@ export default function Footer({ onOpenEmergency }) {
               </span>
             </div>
             <p className="text-sm text-lavender-light/80 leading-relaxed max-w-sm font-normal">
-              Your Intelligent Healthcare Companion. A student-built AI learning project designed to help organize thoughts about symptoms, learn health definitions, and plan wellness routines.
+              Your Intelligent Healthcare Companion. An AI-powered assistant designed to help organize thoughts about symptoms, learn health definitions in simple English, and build mindful wellness routines.
             </p>
-            <div className="pt-2 flex items-center space-x-2 text-xs text-lavender-light/70">
-              <GraduationCap className="w-4 h-4 text-rose" />
-              <span>Student Learning &amp; Exploration Project</span>
-            </div>
           </div>
 
           {/* Navigation Links */}
@@ -38,12 +34,12 @@ export default function Footer({ onOpenEmergency }) {
               </li>
               <li>
                 <a href="#preview" className="hover:text-white transition-colors">
-                  Sample Preview
+                  Interactive Experience
                 </a>
               </li>
               <li>
                 <a href="#safety" className="hover:text-white transition-colors">
-                  Safety &amp; Project Boundaries
+                  Safety &amp; Clinical Boundaries
                 </a>
               </li>
               <li>
@@ -76,16 +72,16 @@ export default function Footer({ onOpenEmergency }) {
         <div className="pt-8 pb-4 text-center space-y-3">
           <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-lavender-light/80 max-w-4xl mx-auto leading-relaxed">
             <strong className="text-white block mb-1">Medical Disclaimer &amp; Boundaries:</strong>
-            ANAHITHA and Dr. Anahitha are experimental AI learning tools for educational and
-            informational purposes only. They do not formulate clinical diagnoses, prescribe medication,
+            ANAHITHA and Dr. Anahitha are AI educational wellness tools for informational
+            purposes only. They do not formulate clinical diagnoses, prescribe medication,
             or replace consultation with a licensed doctor, therapist, or hospital. Always seek the advice
             of qualified healthcare providers with any medical questions.
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between text-[11px] text-lavender-light/60 pt-4">
-            <p>&copy; {new Date().getFullYear()} ANAHITHA Healthcare AI Project.</p>
+            <p>&copy; {new Date().getFullYear()} ANAHITHA Healthcare AI.</p>
             <div className="flex items-center space-x-1 mt-2 sm:mt-0">
-              <span>Built for learning and exploration</span>
+              <span>Dedicated to supportive healthcare communication</span>
               <Heart className="w-3 h-3 text-rose fill-current" />
             </div>
           </div>

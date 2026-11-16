@@ -22,7 +22,7 @@ export default function LandingPage() {
       {/* Main Content Sections */}
       <main className="flex-grow">
         {/* 1) Hero Section */}
-        <Hero onOpenEmergency={handleOpenEmergency} />
+        <Hero />
 
         {/* 2) Five Feature Cards */}
         <Features />

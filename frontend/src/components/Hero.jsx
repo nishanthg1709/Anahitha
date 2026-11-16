@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Sparkles, MessageCircle, ShieldAlert, Heart, ArrowRight, Clock } from 'lucide-react'
+import { Sparkles, MessageCircle, ShieldAlert, Heart, ArrowRight } from 'lucide-react'
 
-export default function Hero({ onOpenEmergency }) {
+export default function Hero() {
   return (
     <section className="relative overflow-hidden pt-8 pb-20 md:pt-16 md:pb-32 bg-gradient-to-b from-[#FAF8FD] via-blush/20 to-[#FAF8FD]">
       {/* Decorative ambient background blurs */}
@@ -68,8 +68,8 @@ export default function Hero({ onOpenEmergency }) {
                 <span>Not for Emergencies (Call 112)</span>
               </div>
               <div className="flex items-center space-x-1.5">
-                <Clock className="w-4 h-4 text-plum shrink-0" />
-                <span>Planned Safety Screening</span>
+                <ShieldAlert className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Active Pre-AI Safety Screening</span>
               </div>
             </div>
           </motion.div>
@@ -118,8 +118,8 @@ export default function Hero({ onOpenEmergency }) {
                       <div className="text-[11px] text-plum/70 font-medium">Educational Companion (English)</div>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-full bg-blush text-plum border border-rose/30">
-                    Preview
+                  <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Online
                   </span>
                 </div>
               </motion.div>

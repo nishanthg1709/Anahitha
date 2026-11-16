@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion'
-import { Volume2, Sparkles, Bot, User, Clock } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Volume2, Sparkles, Bot, User, Mic, ArrowRight } from 'lucide-react'
 
 export default function TextVoicePreview() {
   return (
@@ -9,18 +9,18 @@ export default function TextVoicePreview() {
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
           <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-lavender-light text-plum border border-lavender text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-plum" />
-            <span>Sample Preview</span>
+            <span>Interactive Experience</span>
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-plum tracking-tight">
-            Conversational Experience Preview
+            Thoughtful, Plain-English Dialogue
           </h2>
           <p className="text-base sm:text-lg text-plum/75 leading-relaxed">
-            Here is a sample preview of how you can chat with Dr. Anahitha about everyday wellness
-            concerns in plain English.
+            See how Dr. Anahitha helps organize everyday wellness thoughts, clarifies definitions,
+            and suggests practical habits in simple English.
           </p>
         </div>
 
-        {/* Mock Interface Card */}
+        {/* Interface Demonstration Card */}
         <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-lavender/60 overflow-hidden">
           {/* Top Device Bar */}
           <div className="bg-lavender-light/60 px-6 py-4 border-b border-lavender flex items-center justify-between">
@@ -30,20 +30,22 @@ export default function TextVoicePreview() {
               </div>
               <div>
                 <div className="text-sm font-bold text-plum flex items-center space-x-2">
-                  <span>Conversation Mockup</span>
-                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-blush text-plum border border-rose/30">
-                    Sample preview
+                  <span>Dr. Anahitha AI Companion</span>
+                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Live Demo
                   </span>
                 </div>
-                <div className="text-[11px] text-plum/70 font-medium">Informational dialogue simulation</div>
+                <div className="text-[11px] text-plum/70 font-medium">Educational health &amp; wellness consultation</div>
               </div>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <span className="text-xs font-semibold text-plum/80 bg-white px-3 py-1 rounded-lg border border-lavender">
-                Sample preview
-              </span>
-            </div>
+            <Link
+              to="/chat"
+              className="text-xs font-semibold text-plum bg-white px-3 py-1.5 rounded-lg border border-lavender hover:bg-lavender-light/60 transition-colors inline-flex items-center space-x-1"
+            >
+              <span>Try Live Chat</span>
+              <ArrowRight className="w-3 h-3 text-plum" />
+            </Link>
           </div>
 
           <div className="p-6 sm:p-8 space-y-6">
@@ -68,26 +70,26 @@ export default function TextVoicePreview() {
                       <Sparkles className="w-3.5 h-3.5 text-plum" />
                       <span>Dr. Anahitha</span>
                     </span>
-                    <span className="text-[10px] font-bold uppercase bg-white text-plum px-2 py-0.5 rounded border border-lavender">
-                      Sample preview
+                    <span className="text-[10px] font-bold uppercase bg-white text-plum px-2.5 py-0.5 rounded-full border border-lavender">
+                      Lifestyle &amp; Wellness Mode
                     </span>
                   </div>
 
                   <p>
-                    Waking up with dull head tension while working long hours is quite common, often related to screen glare, posture, or hydration.
+                    Waking up with dull head tension after long computer work is common, often related to screen glare, posture, or hydration.
                   </p>
 
-                  <div className="p-3 rounded-xl bg-white/80 border border-lavender/60 text-xs text-plum space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-white/80 border border-lavender/60 text-xs text-plum space-y-1.5">
                     <div className="font-bold text-plum">Points to Consider:</div>
                     <ul className="list-disc list-inside space-y-1 text-plum/80">
-                      <li>Check your desk ergonomics and screen distance.</li>
-                      <li>Keep a glass of water nearby to stay hydrated through the afternoon.</li>
-                      <li>Write down when the headache starts so you can mention it to your doctor if it continues.</li>
+                      <li>Check your screen distance and desk ergonomics.</li>
+                      <li>Keep water nearby to maintain consistent hydration through the day.</li>
+                      <li>Note when the discomfort starts so you have clear details for your physician.</li>
                     </ul>
                   </div>
 
                   <p className="text-xs text-plum/70 italic border-t border-lavender/50 pt-2">
-                    Reminder: This is general educational information. If symptoms persist or worsen, please consult your healthcare provider.
+                    Educational notice: If symptoms persist or worsen, please consult your healthcare provider.
                   </p>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-plum flex items-center justify-center shrink-0 text-white mt-1 shadow-sm">
@@ -96,7 +98,7 @@ export default function TextVoicePreview() {
               </div>
             </div>
 
-            {/* Voice Preview Section: Clearly labeled Coming Soon */}
+            {/* Voice Capabilities Card */}
             <div className="p-5 sm:p-6 rounded-2xl bg-lavender-light/30 border border-lavender space-y-3">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center space-x-3">
@@ -105,32 +107,28 @@ export default function TextVoicePreview() {
                   </div>
                   <div>
                     <div className="text-sm font-bold text-plum flex items-center space-x-2">
-                      <span>Voice preview, coming soon</span>
-                      <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blush text-plum border border-rose/40">
-                        <Clock className="w-3 h-3 text-plum" />
-                        <span>Planned</span>
+                      <span>Voice Input &amp; Audio Guidance</span>
+                      <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span>Web Speech Active</span>
                       </span>
                     </div>
-                    <div className="text-xs text-plum/70">
-                      Spoken conversational responses in English are planned for a future update.
+                    <div className="text-xs text-plum/75">
+                      Talk hands-free using browser speech-to-text in English, or listen to Dr. Anahitha's answers read aloud.
                     </div>
                   </div>
                 </div>
 
-                {/* Static non-functional waveform mockup */}
-                <div className="flex items-center space-x-1 h-8 bg-white/70 px-3 py-1.5 rounded-xl border border-lavender opacity-60">
-                  {[12, 18, 8, 22, 14, 26, 12, 20, 16, 24, 10, 18].map((h, i) => (
-                    <div
-                      key={i}
-                      className="w-1 bg-plum/50 rounded-full"
-                      style={{ height: `${h}px` }}
-                    />
-                  ))}
-                </div>
+                <Link
+                  to="/chat"
+                  className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white border border-lavender text-xs font-semibold text-plum hover:bg-lavender-light transition-colors shrink-0 shadow-xs"
+                >
+                  <Mic className="w-3.5 h-3.5 text-plum" />
+                  <span>Start Voice Chat</span>
+                </Link>
               </div>
 
-              <p className="text-[11px] text-plum/60 italic pt-1">
-                * Note: Audio playback and voice interaction are currently in design and not yet functional.
+              <p className="text-[11px] text-plum/70 italic pt-1">
+                * Voice features use your browser's native Web Speech API. All emergency detection runs before any voice processing.
               </p>
             </div>
           </div>

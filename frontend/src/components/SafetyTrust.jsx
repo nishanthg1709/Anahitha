@@ -21,10 +21,10 @@ export default function SafetyTrust() {
       status: 'Current Boundary',
     },
     {
-      title: 'Planned Safety Screening',
-      desc: 'Rule-based emergency detection to intercept red-flag symptoms before AI processing is a planned feature currently in development.',
-      icon: Clock,
-      status: 'Planned Feature',
+      title: 'Real-time Emergency Screening',
+      desc: 'Rule-based emergency detection runs in your browser and on the backend before any AI call, immediately intercepting critical symptoms with 112 guidance.',
+      icon: ShieldAlert,
+      status: 'Active Safeguard',
     },
   ]
 
@@ -37,7 +37,7 @@ export default function SafetyTrust() {
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-blush text-plum border border-rose/30 text-xs font-semibold uppercase tracking-wider">
                 <ShieldAlert className="w-4 h-4 text-plum" />
-                <span>Safety &amp; Project Boundaries</span>
+                <span>Safety &amp; Clinical Boundaries</span>
               </div>
 
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-plum tracking-tight leading-snug">
@@ -45,7 +45,7 @@ export default function SafetyTrust() {
               </h2>
 
               <p className="text-base text-plum/80 leading-relaxed font-normal">
-                Dr. Anahitha is a student-built AI learning project. We believe healthcare-adjacent
+                Dr. Anahitha is designed with strict safety boundaries and healthcare guardrails. We believe healthcare-adjacent
                 technology must be completely transparent about what it can and cannot do.
               </p>
 

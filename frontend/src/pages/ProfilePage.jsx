@@ -25,7 +25,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = session?.access_token || 'mock-dev-token'
+        const token = session?.access_token || ''
         const response = await fetch('http://127.0.0.1:8000/api/user/profile', {
           headers: {
             'Content-Type': 'application/json',
@@ -59,7 +59,7 @@ export default function ProfilePage() {
     setSuccessMsg(null)
 
     try {
-      const token = session?.access_token || 'mock-dev-token'
+      const token = session?.access_token || ''
       const response = await fetch('http://127.0.0.1:8000/api/user/profile', {
         method: 'PUT',
         headers: {
@@ -70,7 +70,7 @@ export default function ProfilePage() {
       })
 
       if (!response.ok) {
-        throw new Error(`Save failed (HTTP ${response.status})`)
+        throw new Error('Unable to update profile. Please try again.')
       }
 
       setSuccessMsg('Profile updated successfully.')
@@ -207,8 +207,8 @@ export default function ProfilePage() {
       </main>
 
       {/* Footer */}
-      <footer className="text-center p-4 text-[11px] text-plum/50">
-        Demo only. Please don't share real personal health details.
+      <footer className="text-center p-4 text-xs text-plum/70 border-t border-lavender/30">
+        <p>ANAHITHA — Profile settings are private and visible only to your authenticated account</p>
       </footer>
     </div>
   )

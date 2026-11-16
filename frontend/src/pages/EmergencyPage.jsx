@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
-  Heart,
   ExternalLink,
 } from 'lucide-react'
 import { EMERGENCY_GUIDES } from '../data/emergencyGuides'
@@ -104,12 +103,12 @@ export default function EmergencyPage() {
         <div className="p-4 rounded-2xl bg-lavender-light/50 border border-lavender text-plum text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-2.5">
             <FileText className="w-4 h-4 text-plum shrink-0" />
-            <span className="font-bold tracking-wide">
-              DISCLAIMER: NEEDS EXPERT REVIEW BEFORE PUBLIC USE
+            <span className="font-semibold tracking-wide">
+              First-Aid Reference Notice: Sourced from published British Red Cross, WHO, and NHS public guidelines. Pending independent clinical board sign-off.
             </span>
           </div>
           <span className="text-[11px] text-plum/70 font-medium">
-            Sources referenced: British Red Cross, WHO, and NHS
+            For acute emergencies, dial 112 immediately
           </span>
         </div>
 
@@ -141,33 +140,34 @@ export default function EmergencyPage() {
                   {/* Accordion Toggle Header */}
                   <button
                     onClick={() => toggleGuide(guide.id)}
-                    className="w-full p-4 sm:p-5 flex items-center justify-between text-left hover:bg-lavender-light/20 transition-colors focus:outline-none"
+                    className="w-full p-4 sm:p-5 flex items-center justify-between text-left hover:bg-lavender-light/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-plum"
                     aria-expanded={isOpen}
+                    aria-label={`${guide.title} - ${guide.category}`}
                   >
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-3 min-w-0 pr-2">
                       <div
                         className={`w-3 h-3 rounded-full shrink-0 ${
                           guide.critical ? 'bg-emergency-red' : 'bg-rose'
                         }`}
                       />
-                      <div>
-                        <div className="text-base sm:text-lg font-bold text-plum font-serif">
+                      <div className="min-w-0">
+                        <div className="text-sm sm:text-base md:text-lg font-bold text-plum font-serif truncate sm:whitespace-normal">
                           {guide.title}
                         </div>
-                        <div className="text-xs text-plum/60 font-medium">
+                        <div className="text-xs text-plum/70 font-medium truncate sm:whitespace-normal">
                           {guide.category}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-3">
-                      <span className="text-[11px] font-semibold text-plum/80 bg-lavender-light px-2.5 py-0.5 rounded-full border border-lavender">
+                    <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                      <span className="hidden sm:inline text-[11px] font-semibold text-plum/80 bg-lavender-light px-2.5 py-0.5 rounded-full border border-lavender">
                         Source: {guide.source}
                       </span>
                       {isOpen ? (
-                        <ChevronUp className="w-5 h-5 text-plum/60" />
+                        <ChevronUp className="w-5 h-5 text-plum/70" />
                       ) : (
-                        <ChevronDown className="w-5 h-5 text-plum/60" />
+                        <ChevronDown className="w-5 h-5 text-plum/70" />
                       )}
                     </div>
                   </button>
@@ -177,7 +177,6 @@ export default function EmergencyPage() {
                     <div className="px-5 pb-6 pt-2 border-t border-lavender/40 space-y-4 bg-gradient-to-b from-white to-[#FAF8FD]/50">
                       <ol className="space-y-3">
                         {guide.steps.map((step, idx) => {
-                          const isFirstStep = idx === 0
                           const isCallStep = step.toLowerCase().includes('call 112')
 
                           return (
