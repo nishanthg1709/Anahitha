@@ -183,3 +183,4 @@ def test_normal_chat_retrieves_chunks_and_returns_sources(mock_gemini, mock_retr
 
     # Verify retrieval was invoked with the user message
     mock_retrieve.assert_called_once_with("How much sleep do adults need?")
+
