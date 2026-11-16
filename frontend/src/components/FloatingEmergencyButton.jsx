@@ -4,8 +4,12 @@ import { PhoneCall } from 'lucide-react'
 export default function FloatingEmergencyButton() {
   const location = useLocation()
 
-  // Hide the floating button on the emergency page (redundant) and on chat page (header has permanent Call 112, avoids composer overlap)
-  if (location.pathname === '/emergency' || location.pathname === '/chat') {
+  // Hide the floating button on emergency/chat pages (they already feature prominent 112 calls, avoiding composer overlap)
+  if (
+    location.pathname === '/emergency' ||
+    location.pathname === '/chat' ||
+    location.pathname === '/emergency-chat'
+  ) {
     return null
   }
 

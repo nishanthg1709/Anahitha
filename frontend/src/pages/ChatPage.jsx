@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import {
   Send,
@@ -49,8 +49,14 @@ function generateMessageId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random()}`
 }
 
-export default function ChatPage() {
+export default function ChatPage({ initialEmergencyMode = false }) {
   const { session, user } = useAuth()
+  const location = useLocation()
+  const isEmergencyMode =
+    initialEmergencyMode ||
+    location.pathname === '/emergency-chat' ||
+    new URLSearchParams(location.search).get('emergency') === 'true'
+
   const [activeMode, setActiveMode] = useState('chat')
   const [inputMessage, setInputMessage] = useState('')
   const [isThinking, setIsThinking] = useState(false)
@@ -67,16 +73,30 @@ export default function ChatPage() {
 
   const recognitionRef = useRef(null)
 
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome',
-      sender: 'anahitha',
-      mode: 'chat',
-      text: "Hello, I am Dr. Anahitha. I am an educational AI companion designed to help you organize notes about symptoms, understand everyday health topics in simple English, and build mindful wellness routines. How can I support you today?",
-      isEmergency: false,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ])
+  const [messages, setMessages] = useState(() => {
+    if (isEmergencyMode) {
+      return [
+        {
+          id: 'welcome-emergency',
+          sender: 'anahitha',
+          mode: 'chat',
+          text: "Hello, I am Dr. Anahitha. You are in 24/7 Emergency Guidance Mode. This is a private, unrecorded guest session — no login or signup is required. If you or someone nearby is experiencing a life-threatening crisis (such as sudden chest pressure, stroke symptoms, difficulty breathing, poisoning, or thoughts of self-harm), please dial 112 immediately. What symptoms or emergency questions can I help you understand right now?",
+          isEmergency: false,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]
+    }
+    return [
+      {
+        id: 'welcome',
+        sender: 'anahitha',
+        mode: 'chat',
+        text: "Hello, I am Dr. Anahitha. I am an educational AI companion designed to help you organize notes about symptoms, understand everyday health topics in simple English, and build mindful wellness routines. How can I support you today?",
+        isEmergency: false,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]
+  })
 
   const chatEndRef = useRef(null)
 
@@ -318,7 +338,7 @@ export default function ChatPage() {
     setWaitDuration(0)
     try {
       const reqHeaders = { 'Content-Type': 'application/json' }
-      if (session?.access_token) {
+      if (!isEmergencyMode && session?.access_token) {
         reqHeaders['Authorization'] = `Bearer ${session.access_token}`
       }
 
@@ -335,7 +355,7 @@ export default function ChatPage() {
         message: trimmed,
         mode: modeToUse,
         history: recentHistory,
-        conversation_id: conversationId || null,
+        conversation_id: isEmergencyMode ? null : (conversationId || null),
       }
 
       const response = await fetch('http://127.0.0.1:8000/api/chat', {
@@ -350,7 +370,7 @@ export default function ChatPage() {
 
       const data = await response.json()
 
-      if (data.conversation_id) {
+      if (!isEmergencyMode && data.conversation_id) {
         setConversationId(data.conversation_id)
       }
 
@@ -411,7 +431,9 @@ export default function ChatPage() {
         id: `welcome-${Date.now()}`,
         sender: 'anahitha',
         mode: activeMode,
-        text: "Welcome back. I am Dr. Anahitha. Feel free to choose a focus mode below or ask an everyday wellness question.",
+        text: isEmergencyMode
+          ? "You are in 24/7 Emergency Guidance Mode (Private Guest Session). If facing a medical emergency, call 112 immediately. What symptoms or emergency questions can I help you understand right now?"
+          : "Welcome back. I am Dr. Anahitha. Feel free to choose a focus mode below or ask an everyday wellness question.",
         isEmergency: false,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
@@ -449,6 +471,11 @@ export default function ChatPage() {
                 <span className="text-[11px] font-semibold bg-blush/90 text-plum px-2.5 py-0.5 rounded-full border border-rose/40">
                   AI Companion, not a doctor
                 </span>
+                {isEmergencyMode && (
+                  <span className="hidden sm:inline-block text-[11px] font-bold bg-red-50 text-emergency-red px-2.5 py-0.5 rounded-full border border-emergency-red/30">
+                    Emergency Guest Mode
+                  </span>
+                )}
               </div>
               <div className="text-[11px] text-plum/60 font-medium">
                 Educational Support • English Only
@@ -459,7 +486,14 @@ export default function ChatPage() {
 
         {/* Action Controls: Reset, Auth/Dashboard, & Permanent Call 112 */}
         <div className="flex items-center space-x-2 sm:space-x-3">
-          {user ? (
+          {isEmergencyMode ? (
+            <Link
+              to="/chat"
+              className="p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs font-semibold"
+            >
+              General Chat
+            </Link>
+          ) : user ? (
             <Link
               to="/dashboard"
               className="p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs font-semibold"
@@ -496,7 +530,41 @@ export default function ChatPage() {
         </div>
       </header>
 
-      {/* 6) Disclaimers & Safety Strip */}
+      {/* 24/7 Emergency Assistance Mode Banner when on emergency route */}
+      {isEmergencyMode && (
+        <div className="bg-red-50/90 border-b border-emergency-red/30 px-4 py-3">
+          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center space-x-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emergency-red text-white flex items-center justify-center shrink-0">
+                <PhoneCall className="w-4 h-4 animate-pulse" />
+              </div>
+              <div>
+                <span className="font-bold text-emergency-red block text-sm">24/7 Emergency Assistance Mode</span>
+                <span className="text-plum/80 font-medium">
+                  Private &amp; unrecorded guest session. No login or signup required. In a life-threatening crisis, dial 112 directly.
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2 shrink-0 w-full sm:w-auto">
+              <a
+                href="tel:112"
+                className="flex-1 sm:flex-none text-center px-4 py-2 rounded-xl bg-emergency-red text-white font-bold text-xs shadow hover:bg-red-700 transition-colors flex items-center justify-center space-x-1.5"
+              >
+                <PhoneCall className="w-3.5 h-3.5" />
+                <span>Call 112 Now</span>
+              </a>
+              <Link
+                to="/emergency"
+                className="flex-1 sm:flex-none text-center px-3 py-2 rounded-xl border border-plum/20 bg-white text-plum/80 font-medium text-xs hover:bg-lavender-light/40 transition-colors"
+              >
+                First-Aid Guides
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Disclaimers & Safety Strip */}
       <div className="bg-lavender-light/40 border-b border-lavender/40 px-4 py-1.5 text-center">
         <p className="text-[11px] text-plum/80 font-medium">
           Educational guidance only • Not a substitute for professional medical care • In an emergency, dial 112

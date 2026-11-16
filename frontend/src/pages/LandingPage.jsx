@@ -2,9 +2,8 @@ import { useState } from 'react'
 import Navbar from '../components/Navbar'
 import Hero from '../components/Hero'
 import Features from '../components/Features'
-import TextVoicePreview from '../components/TextVoicePreview'
-import SafetyTrust from '../components/SafetyTrust'
 import EmergencySection from '../components/EmergencySection'
+import SafetyTrust from '../components/SafetyTrust'
 import Footer from '../components/Footer'
 import EmergencyModal from '../components/EmergencyModal'
 
@@ -24,17 +23,14 @@ export default function LandingPage() {
         {/* 1) Hero Section */}
         <Hero />
 
-        {/* 2) Five Feature Cards */}
+        {/* 2) Six Feature Cards */}
         <Features />
 
-        {/* 3) Text & Voice Preview */}
-        <TextVoicePreview />
+        {/* 3) Prominent 24/7 Emergency Chat & 112 Section */}
+        <EmergencySection onOpenModal={handleOpenEmergency} />
 
         {/* 4) Safety and Trust Section */}
         <SafetyTrust />
-
-        {/* 5) Emergency Access Section */}
-        <EmergencySection onOpenModal={handleOpenEmergency} />
       </main>
 
       {/* Footer */}

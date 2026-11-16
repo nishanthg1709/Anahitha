@@ -422,6 +422,70 @@ describe('ChatPage Component', () => {
       { role: 'assistant', content: 'Adults need 7-9 hours of sleep per night.' },
     ])
   })
+
+  it('renders dedicated 24/7 Emergency Guest Chat mode without login or signup', () => {
+    render(
+      <MemoryRouter initialEntries={['/emergency-chat']}>
+        <ChatPage initialEmergencyMode={true} />
+      </MemoryRouter>
+    )
+
+    // Emergency guest mode badges and banners
+    expect(screen.getByText(/24\/7 emergency assistance mode/i)).toBeDefined()
+    expect(screen.getByText(/emergency guest mode/i)).toBeDefined()
+
+    // No account required notice
+    expect(screen.getByText(/private & unrecorded guest session/i)).toBeDefined()
+
+    // Link to General Chat instead of Dashboard or Login
+    expect(screen.getByRole('link', { name: /general chat/i })).toBeDefined()
+    expect(screen.queryByRole('link', { name: /dashboard/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /log in/i })).toBeNull()
+
+    // Dedicated emergency welcome message
+    expect(
+      screen.getByText(/you are in 24\/7 emergency guidance mode\. this is a private, unrecorded guest session/i)
+    ).toBeDefined()
+  })
+
+  it('guarantees guest privacy in emergency chat mode: omits Authorization header and does not persist conversation_id', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        reply: 'For mild burns, cool the area under running water.',
+        emergency: false,
+        conversation_id: 'should-not-be-stored',
+        sources: [],
+      }),
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/emergency-chat']}>
+        <ChatPage initialEmergencyMode={true} />
+      </MemoryRouter>
+    )
+
+    const input = screen.getByLabelText(/message dr\. anahitha/i)
+    const sendBtn = screen.getByLabelText(/send message/i)
+
+    fireEvent.change(input, { target: { value: 'How do I cool a mild burn?' } })
+    fireEvent.click(sendBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText(/cool the area under running water/i)).toBeDefined()
+    })
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchSpy.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:8000/api/chat')
+
+    // Crucial privacy check: NO Authorization header sent in emergency guest mode
+    expect(options.headers['Authorization']).toBeUndefined()
+
+    // Crucial privacy check: conversation_id is null in request body
+    const body = JSON.parse(options.body)
+    expect(body.conversation_id).toBeNull()
+  })
 })
 
 // Helper function to find element within container

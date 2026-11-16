@@ -1,9 +1,18 @@
+import { motion, useReducedMotion } from 'framer-motion'
 import { HeartHandshake, Phone, Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export default function Footer({ onOpenEmergency }) {
+  const shouldReduceMotion = useReducedMotion()
+
   return (
-    <footer className="bg-plum text-white border-t border-plum/80 pt-16 pb-12">
+    <motion.footer
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true, margin: '-20px' }}
+      transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: 'easeOut' }}
+      className="bg-plum text-white border-t border-plum/80 pt-16 pb-12"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
           {/* Brand Info */}
@@ -17,7 +26,7 @@ export default function Footer({ onOpenEmergency }) {
               </span>
             </div>
             <p className="text-sm text-lavender-light/80 leading-relaxed max-w-sm font-normal">
-              Your Intelligent Healthcare Companion. An AI-powered assistant designed to help organize thoughts about symptoms, learn health definitions in simple English, and build mindful wellness routines.
+              Your AI Healthcare Companion. Meet Dr. Anahitha — your AI companion for understanding health information, exploring trusted medical resources and getting helpful healthcare guidance.
             </p>
           </div>
 
@@ -33,14 +42,19 @@ export default function Footer({ onOpenEmergency }) {
                 </a>
               </li>
               <li>
-                <a href="#preview" className="hover:text-white transition-colors">
-                  Interactive Experience
-                </a>
+                <Link to="/emergency-chat" className="hover:text-white transition-colors">
+                  24/7 Emergency Chat
+                </Link>
               </li>
               <li>
                 <a href="#safety" className="hover:text-white transition-colors">
                   Safety &amp; Clinical Boundaries
                 </a>
+              </li>
+              <li>
+                <Link to="/emergency" className="hover:text-white transition-colors">
+                  First-Aid Guides
+                </Link>
               </li>
               <li>
                 <Link to="/chat" className="hover:text-white transition-colors">
@@ -87,6 +101,6 @@ export default function Footer({ onOpenEmergency }) {
           </div>
         </div>
       </div>
-    </footer>
+    </motion.footer>
   )
 }

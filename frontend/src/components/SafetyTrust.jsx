@@ -1,6 +1,9 @@
+import { motion, useReducedMotion } from 'framer-motion'
 import { ShieldAlert, Stethoscope, FileX } from 'lucide-react'
 
 export default function SafetyTrust() {
+  const shouldReduceMotion = useReducedMotion()
+
   const safetyPoints = [
     {
       title: 'Not a Licensed Doctor',
@@ -28,11 +31,36 @@ export default function SafetyTrust() {
     },
   ]
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: shouldReduceMotion ? 0 : 0.1,
+      },
+    },
+  }
+
+  const cardVariants = {
+    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 16 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, ease: 'easeOut' },
+    },
+  }
+
   return (
-    <section id="safety" className="py-24 bg-[#FAF8FD] relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-[40px] bg-gradient-to-br from-white via-blush/30 to-lavender-light/50 border border-lavender p-8 sm:p-12 lg:p-16 shadow-xl relative overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <section id="safety" className="py-12 sm:py-16 md:py-20 bg-[#FAF8FD] relative scroll-mt-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+          className="rounded-3xl bg-gradient-to-br from-white via-blush/30 to-lavender-light/50 border border-lavender p-6 sm:p-10 lg:p-12 shadow-lg relative overflow-hidden"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Clear Honest Boundaries */}
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-blush text-plum border border-rose/30 text-xs font-semibold uppercase tracking-wider">
@@ -59,20 +87,28 @@ export default function SafetyTrust() {
               </div>
             </div>
 
-            {/* Right Column: 4 Grounded Cards */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Right Column: 4 Grounded Cards with Staggered Entrance & Hover Lift */}
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: '-40px' }}
+              className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
               {safetyPoints.map((item) => {
                 const IconComponent = item.icon
                 const isPlanned = item.status === 'Planned Feature'
 
                 return (
-                  <div
+                  <motion.div
                     key={item.title}
-                    className="p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-sm flex flex-col justify-between"
+                    variants={cardVariants}
+                    whileHover={shouldReduceMotion ? {} : { y: -3, transition: { duration: 0.2 } }}
+                    className="group p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-2xl bg-lavender-light border border-lavender flex items-center justify-center text-plum">
+                        <div className="w-12 h-12 rounded-2xl bg-lavender-light border border-lavender flex items-center justify-center text-plum group-hover:scale-105 transition-transform duration-200">
                           <IconComponent className="w-6 h-6 text-plum" />
                         </div>
                         <span
@@ -92,12 +128,12 @@ export default function SafetyTrust() {
                         {item.desc}
                       </p>
                     </div>
-                  </div>
+                  </motion.div>
                 )
               })}
-            </div>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   )
