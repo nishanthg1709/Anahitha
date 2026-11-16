@@ -44,3 +44,122 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #B9A5E8;
 }
+
+/* ==========================================================================
+   Premium Scroll Reveal & Interaction Animation System
+   ========================================================================== */
+
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --reveal-duration: 680ms;
+}
+
+/* Base Scroll Reveal Element */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(28px);
+  will-change: transform, opacity;
+  transition: opacity var(--reveal-duration) var(--ease-spring),
+              transform var(--reveal-duration) var(--ease-spring);
+}
+
+.reveal-on-scroll.reveal-fade {
+  transform: none;
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Coordinated Reveal Group & Children */
+.reveal-group .reveal-item {
+  opacity: 0;
+  transform: translateY(28px);
+  will-change: transform, opacity;
+  transition: opacity var(--reveal-duration) var(--ease-spring),
+              transform var(--reveal-duration) var(--ease-spring);
+}
+
+.reveal-group .reveal-item.reveal-fade {
+  transform: none;
+}
+
+.reveal-group.is-revealed .reveal-item {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Natural Stagger Delays for Coordinated Sequences */
+.stagger-1 { transition-delay: 80ms; }
+.stagger-2 { transition-delay: 160ms; }
+.stagger-3 { transition-delay: 240ms; }
+.stagger-4 { transition-delay: 330ms; }
+.stagger-5 { transition-delay: 420ms; }
+.stagger-6 { transition-delay: 510ms; }
+.stagger-7 { transition-delay: 600ms; }
+.stagger-8 { transition-delay: 690ms; }
+
+/* Interactive Hover Elevation & Press Feedback */
+.btn-interactive {
+  transition: transform 0.22s var(--ease-smooth),
+              box-shadow 0.22s var(--ease-smooth),
+              background-color 0.2s ease,
+              border-color 0.2s ease;
+}
+.btn-interactive:hover {
+  transform: translateY(-2px);
+}
+.btn-interactive:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.card-interactive {
+  transition: transform 0.25s var(--ease-smooth),
+              box-shadow 0.25s var(--ease-smooth),
+              border-color 0.25s ease;
+}
+.card-interactive:hover {
+  transform: translateY(-4px);
+}
+
+/* Pulse Beacon */
+@keyframes subtlePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+}
+.animate-subtle-pulse {
+  animation: subtlePulse 2.4s ease-in-out infinite;
+}
+
+/* Fallback for no-js */
+html.no-js .reveal-on-scroll,
+html.no-js .reveal-group .reveal-item {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+/* Full Accessibility & Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-scroll,
+  .reveal-group .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .btn-interactive,
+  .card-interactive,
+  .animate-subtle-pulse {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

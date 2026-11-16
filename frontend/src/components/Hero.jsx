@@ -1,99 +1,63 @@
-import { motion, useReducedMotion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Sparkles, MessageCircle, ShieldAlert, Heart, ArrowRight } from 'lucide-react'
+import { useScrollReveal } from '../hooks/useScrollReveal'
 
 export default function Hero() {
-  const shouldReduceMotion = useReducedMotion()
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.12,
-      },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: 'easeOut' },
-    },
-  }
+  const heroRef = useScrollReveal({ threshold: 0.02, rootMargin: '0px' })
 
   return (
-    <section className="relative overflow-hidden pt-8 pb-20 md:pt-16 md:pb-32 bg-gradient-to-b from-[#FAF8FD] via-blush/20 to-[#FAF8FD]">
+    <section
+      ref={heroRef}
+      className="relative overflow-hidden pt-8 pb-20 md:pt-16 md:pb-32 bg-gradient-to-b from-[#FAF8FD] via-blush/20 to-[#FAF8FD]"
+    >
       {/* Decorative ambient background blurs */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-lavender/30 blur-[130px] rounded-full pointer-events-none -z-10" />
       <div className="absolute top-1/3 right-10 w-[350px] h-[350px] bg-blush/50 blur-[110px] rounded-full pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          {/* Left Column: Editorial Headline & Copy with Staggered Entrance */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="lg:col-span-7 space-y-8"
-          >
+          {/* Left Column: Coordinated Editorial Headline & Copy Entrance */}
+          <div className="reveal-group lg:col-span-7 space-y-8">
             {/* Pill Badge */}
-            <motion.div
-              variants={itemVariants}
-              className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-lavender-light border border-lavender/70 shadow-sm"
-            >
+            <div className="reveal-item inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-lavender-light border border-lavender/70 shadow-sm">
               <Sparkles className="w-4 h-4 text-plum" />
               <span className="text-xs font-semibold tracking-wide text-plum uppercase">
                 AI Health &amp; Wellness Companion
               </span>
-            </motion.div>
+            </div>
 
-            {/* Editorial Headline */}
-            <motion.h1
-              variants={itemVariants}
-              className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-plum leading-[1.12]"
-            >
+            {/* Editorial Headline: Fade and Smooth Slide Upward */}
+            <h1 className="reveal-item stagger-1 font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-plum leading-[1.12]">
               Your AI Healthcare Companion
-            </motion.h1>
+            </h1>
 
-            {/* Short Description */}
-            <motion.p
-              variants={itemVariants}
-              className="text-lg sm:text-xl text-plum/80 leading-relaxed font-normal max-w-2xl"
-            >
+            {/* Short Description: Natural Fade-In Following Heading */}
+            <p className="reveal-item reveal-fade stagger-2 text-lg sm:text-xl text-plum/80 leading-relaxed font-normal max-w-2xl">
               Meet <strong>Dr. Anahitha</strong> — your AI companion for understanding health information, exploring trusted medical resources and getting helpful healthcare guidance.
-            </motion.p>
+            </p>
 
-            {/* Call To Action Buttons with Entrance & Hover Effects */}
-            <motion.div
-              variants={itemVariants}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-3 sm:space-y-0 sm:space-x-4 pt-2"
-            >
+            {/* Call To Action Buttons: Sequential Entrance with Interactive Feedback */}
+            <div className="reveal-item stagger-3 flex flex-col sm:flex-row items-stretch sm:items-center space-y-3 sm:space-y-0 sm:space-x-4 pt-2">
               <Link
                 to="/chat"
-                className="group inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-full bg-plum text-white font-semibold text-base shadow-xl shadow-plum/20 hover:bg-plum/90 hover:shadow-2xl hover:shadow-plum/30 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
+                className="btn-interactive group inline-flex items-center justify-center space-x-3 px-8 py-4 rounded-full bg-plum text-white font-semibold text-base shadow-xl shadow-plum/20 hover:bg-plum/90 hover:shadow-2xl hover:shadow-plum/30"
               >
                 <MessageCircle className="w-5 h-5 text-rose transition-transform duration-200 group-hover:scale-110" />
                 <span>Start Your Health Journey</span>
-                <ArrowRight className="w-4 h-4 text-lavender-light opacity-80 group-hover:translate-x-1 transition-transform duration-200" />
+                <ArrowRight className="w-4 h-4 text-lavender-light opacity-80 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
 
               <a
                 href="#emergency-chat"
-                className="inline-flex items-center justify-center space-x-2 px-6 py-4 rounded-full border border-plum/20 bg-white/60 text-plum font-semibold text-base hover:bg-lavender-light hover:border-lavender transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0"
+                className="btn-interactive inline-flex items-center justify-center space-x-2 px-6 py-4 rounded-full border border-plum/20 bg-white/60 text-plum font-semibold text-base hover:bg-lavender-light hover:border-lavender"
               >
                 <ShieldAlert className="w-4 h-4 text-emergency-red" />
                 <span>Explore Emergency Assistance</span>
               </a>
-            </motion.div>
+            </div>
 
-            {/* Trust Markers */}
-            <motion.div
-              variants={itemVariants}
-              className="pt-4 flex flex-wrap items-center gap-y-3 gap-x-6 text-xs text-plum/75 font-medium border-t border-lavender/50"
-            >
+            {/* Trust Markers: Subtle Sequential Reveal */}
+            <div className="reveal-item stagger-4 pt-4 flex flex-wrap items-center gap-y-3 gap-x-6 text-xs text-plum/75 font-medium border-t border-lavender/50">
               <div className="flex items-center space-x-1.5">
                 <Heart className="w-4 h-4 text-plum shrink-0" />
                 <span>Not a Doctor • No Diagnoses</span>
@@ -106,10 +70,10 @@ export default function Hero() {
                 <ShieldAlert className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>Active Pre-AI Safety Screening</span>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
-          {/* Right Column: Hero Image - COMPLETELY STATIC (No animation, no floating, no scale on hover) */}
+          {/* Right Column: Dr. Anahitha Avatar - COMPLETELY STATIC (No animation, no floating, no scale on hover) */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end relative">
             <div className="relative max-w-sm sm:max-w-md w-full">
               {/* Soft ambient halo behind Dr. Anahitha - completely static */}

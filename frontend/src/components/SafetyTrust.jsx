@@ -1,8 +1,8 @@
-import { motion, useReducedMotion } from 'framer-motion'
 import { ShieldAlert, Stethoscope, FileX } from 'lucide-react'
+import { useScrollReveal } from '../hooks/useScrollReveal'
 
 export default function SafetyTrust() {
-  const shouldReduceMotion = useReducedMotion()
+  const sectionRef = useScrollReveal({ threshold: 0.08 })
 
   const safetyPoints = [
     {
@@ -31,53 +31,32 @@ export default function SafetyTrust() {
     },
   ]
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.1,
-      },
-    },
-  }
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 16 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5, ease: 'easeOut' },
-    },
-  }
-
   return (
-    <section id="safety" className="py-12 sm:py-16 md:py-20 bg-[#FAF8FD] relative scroll-mt-20">
+    <section
+      ref={sectionRef}
+      id="safety"
+      className="py-12 sm:py-16 md:py-20 bg-[#FAF8FD] relative scroll-mt-20"
+    >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="rounded-3xl bg-gradient-to-br from-white via-blush/30 to-lavender-light/50 border border-lavender p-6 sm:p-10 lg:p-12 shadow-lg relative overflow-hidden"
-        >
+        <div className="rounded-3xl bg-gradient-to-br from-white via-blush/30 to-lavender-light/50 border border-lavender p-6 sm:p-10 lg:p-12 shadow-lg relative overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Clear Honest Boundaries */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-blush text-plum border border-rose/30 text-xs font-semibold uppercase tracking-wider">
+            {/* Left Column: Clear Honest Boundaries with Coordinated Entrance */}
+            <div className="reveal-group lg:col-span-5 space-y-6">
+              <div className="reveal-item inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-blush text-plum border border-rose/30 text-xs font-semibold uppercase tracking-wider">
                 <ShieldAlert className="w-4 h-4 text-plum" />
                 <span>Safety &amp; Clinical Boundaries</span>
               </div>
 
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-plum tracking-tight leading-snug">
+              <h2 className="reveal-item stagger-1 font-serif text-3xl sm:text-4xl font-bold text-plum tracking-tight leading-snug">
                 Clear Boundaries. Honest Capabilities.
               </h2>
 
-              <p className="text-base text-plum/80 leading-relaxed font-normal">
+              <p className="reveal-item reveal-fade stagger-2 text-base text-plum/80 leading-relaxed font-normal">
                 Dr. Anahitha is designed with strict safety boundaries and healthcare guardrails. We believe healthcare-adjacent
                 technology must be completely transparent about what it can and cannot do.
               </p>
 
-              <div className="p-4 rounded-2xl bg-white/95 border border-lavender shadow-sm text-xs text-plum space-y-1">
+              <div className="reveal-item stagger-3 p-4 rounded-2xl bg-white/95 border border-lavender shadow-sm text-xs text-plum space-y-1">
                 <strong className="block font-bold text-plum">Essential Notice:</strong>
                 <p className="text-plum/80 leading-relaxed">
                   Always consult a qualified medical professional for health questions, diagnoses,
@@ -87,24 +66,17 @@ export default function SafetyTrust() {
               </div>
             </div>
 
-            {/* Right Column: 4 Grounded Cards with Staggered Entrance & Hover Lift */}
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
-              className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"
-            >
-              {safetyPoints.map((item) => {
+            {/* Right Column: 4 Grounded Cards with Sequential Stagger & Hover Lift */}
+            <div className="reveal-group lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {safetyPoints.map((item, idx) => {
                 const IconComponent = item.icon
                 const isPlanned = item.status === 'Planned Feature'
+                const staggerClass = `stagger-${idx + 1}`
 
                 return (
-                  <motion.div
+                  <div
                     key={item.title}
-                    variants={cardVariants}
-                    whileHover={shouldReduceMotion ? {} : { y: -3, transition: { duration: 0.2 } }}
-                    className="group p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+                    className={`reveal-item ${staggerClass} card-interactive group p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-xs hover:shadow-md flex flex-col justify-between`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
@@ -128,12 +100,12 @@ export default function SafetyTrust() {
                         {item.desc}
                       </p>
                     </div>
-                  </motion.div>
+                  </div>
                 )
               })}
-            </motion.div>
+            </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

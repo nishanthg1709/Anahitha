@@ -17,12 +17,12 @@ export default function Navbar({ onOpenEmergency }) {
   ]
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8FD]/90 backdrop-blur-md border-b border-lavender/40 transition-all">
+    <header className="sticky top-0 z-40 bg-[#FAF8FD]/90 backdrop-blur-md border-b border-lavender/40 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Brand */}
-          <Link to="/" className="flex items-center space-x-3 group">
-            <div className="w-10 h-10 rounded-2xl bg-plum flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+          <Link to="/" className="flex items-center space-x-3 group transition-transform duration-200 hover:opacity-95">
+            <div className="w-10 h-10 rounded-2xl bg-plum flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-200">
               <HeartHandshake className="w-6 h-6 text-rose" />
             </div>
             <div className="flex flex-col">
@@ -41,7 +41,7 @@ export default function Navbar({ onOpenEmergency }) {
               <a
                 key={link.name}
                 href={link.href}
-                className="text-sm font-medium text-plum/80 hover:text-plum transition-colors relative py-1 hover:underline underline-offset-4 decoration-rose decoration-2"
+                className="text-sm font-medium text-plum/80 hover:text-plum transition-colors duration-200 relative py-1 hover:underline underline-offset-4 decoration-rose decoration-2"
               >
                 {link.name}
               </a>
@@ -53,7 +53,7 @@ export default function Navbar({ onOpenEmergency }) {
             {user ? (
               <Link
                 to="/dashboard"
-                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-all flex items-center space-x-1"
+                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200 flex items-center space-x-1"
               >
                 <User className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
@@ -61,7 +61,7 @@ export default function Navbar({ onOpenEmergency }) {
             ) : (
               <Link
                 to="/login"
-                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-all"
+                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200"
               >
                 Log In
               </Link>
@@ -69,7 +69,7 @@ export default function Navbar({ onOpenEmergency }) {
 
             <Link
               to="/chat"
-              className="text-xs font-semibold px-4 py-2.5 rounded-full border border-plum/20 text-plum hover:bg-lavender-light transition-all"
+              className="btn-interactive text-xs font-semibold px-4 py-2.5 rounded-full border border-plum/20 text-plum hover:bg-lavender-light hover:border-lavender"
             >
               Start Conversation
             </Link>
@@ -77,7 +77,7 @@ export default function Navbar({ onOpenEmergency }) {
             {/* Clearly visible Red Emergency Button */}
             <button
               onClick={onOpenEmergency}
-              className="flex items-center space-x-2 bg-emergency-red text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg shadow-emergency-red/25 hover:bg-red-700 hover:shadow-red-600/35 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+              className="btn-interactive flex items-center space-x-2 bg-emergency-red text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg shadow-emergency-red/25 hover:bg-red-700 hover:shadow-red-600/35"
               aria-label="Open emergency help"
             >
               <Phone className="w-3.5 h-3.5 fill-current animate-pulse" />
