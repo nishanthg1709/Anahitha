@@ -2,9 +2,9 @@ import os
 import json
 import math
 import logging
+import threading
 from typing import List, Dict, Any, Optional
-import urllib.request
-import urllib.error
+import httpx
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -17,6 +17,54 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CHUNKS_CACHE_JSON = os.path.join(BASE_DIR, "knowledge_base", "chunks.json")
 DEFAULT_THRESHOLD = 0.52
 DEFAULT_TOP_K = 4
+
+# In-memory chunk cache and lock
+_chunks_cache: Optional[List[Dict[str, Any]]] = None
+_chunks_cache_lock = threading.Lock()
+
+def get_local_chunks(force_reload: bool = False) -> List[Dict[str, Any]]:
+    """
+    Thread-safe accessor for the in-memory chunks cache.
+    Loads knowledge_base/chunks.json lazily on first access.
+    Handles missing files, malformed JSON, and I/O errors gracefully without crashing.
+    """
+    global _chunks_cache
+    if _chunks_cache is not None and not force_reload:
+        return _chunks_cache
+
+    with _chunks_cache_lock:
+        if _chunks_cache is not None and not force_reload:
+            return _chunks_cache
+
+        if not os.path.exists(CHUNKS_CACHE_JSON):
+            logger.warning(f"Local chunks cache not found at {CHUNKS_CACHE_JSON}")
+            _chunks_cache = []
+            return _chunks_cache
+
+        try:
+            with open(CHUNKS_CACHE_JSON, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    _chunks_cache = loaded
+                else:
+                    logger.error(f"Malformed chunks cache at {CHUNKS_CACHE_JSON}: expected JSON list")
+                    _chunks_cache = []
+        except json.JSONDecodeError as e:
+            logger.error(f"Malformed JSON in chunks cache: {e}")
+            _chunks_cache = []
+        except Exception as e:
+            logger.error(f"Failed to read chunks cache: {e}")
+            _chunks_cache = []
+
+        return _chunks_cache
+
+def clear_chunks_cache() -> None:
+    """
+    Resets the in-memory chunks cache. Used primarily in test environments.
+    """
+    global _chunks_cache
+    with _chunks_cache_lock:
+        _chunks_cache = None
 
 def normalize_l2(vec: List[float]) -> List[float]:
     """Applies L2 normalization so dot product equals cosine similarity."""
@@ -70,12 +118,12 @@ def _query_supabase_rpc(
 ) -> Optional[List[Dict[str, Any]]]:
     """
     Queries Supabase RPC match_document_chunks if configured.
+    Uses synchronous httpx.Client with an explicit 5-second timeout and context manager.
     Returns None if Supabase is unavailable or returns an error.
     """
     if not query_vec or not isinstance(query_vec, list) or not all(isinstance(x, (int, float)) for x in query_vec):
         return None
     supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    # Anon key or service key for reading document_chunks
     supabase_key = os.getenv("SUPABASE_ANON_KEY", "").strip() or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not supabase_url or not supabase_key:
         return None
@@ -86,19 +134,20 @@ def _query_supabase_rpc(
         "Authorization": f"Bearer {supabase_key}",
         "Content-Type": "application/json",
     }
-    body = json.dumps({
+    payload = {
         "query_embedding": query_vec,
         "match_threshold": threshold,
         "match_count": top_k,
-    }).encode("utf-8")
+    }
 
     try:
-        req = urllib.request.Request(rpc_url, data=body, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            if resp.status == 200:
-                data = json.loads(resp.read().decode("utf-8"))
-                return data
-    except Exception as e:
+        with httpx.Client(timeout=5.0) as client:
+            resp = client.post(rpc_url, json=payload, headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                if isinstance(data, list):
+                    return data
+    except (httpx.RequestError, httpx.HTTPStatusError, Exception) as e:
         logger.debug(f"Supabase RPC match unavailable, using local cache: {type(e).__name__}")
         return None
     return None
@@ -110,17 +159,10 @@ def _query_local_chunks_cache(
 ) -> List[Dict[str, Any]]:
     """
     Searches knowledge_base/chunks.json via exact cosine similarity.
-    High-performance, local, and completely offline fallback.
+    High-performance, local, and completely offline fallback using in-memory cached chunks.
     """
-    if not os.path.exists(CHUNKS_CACHE_JSON):
-        logger.warning(f"Local chunks cache not found at {CHUNKS_CACHE_JSON}")
-        return []
-
-    try:
-        with open(CHUNKS_CACHE_JSON, "r", encoding="utf-8") as f:
-            chunks = json.load(f)
-    except Exception as e:
-        logger.error(f"Failed to read chunks cache: {e}")
+    chunks = get_local_chunks()
+    if not chunks:
         return []
 
     scored_chunks = []
@@ -152,7 +194,7 @@ def retrieve_knowledge(
     """
     Public entry point for chat-time RAG retrieval:
     1. Embed query with gemini-embedding-001 (768d, L2 normalized).
-    2. Try Supabase RPC match_document_chunks.
+    2. Try Supabase RPC match_document_chunks via httpx.
     3. If Supabase is unavailable, fall back to exact cosine search over cached chunks.
     4. Enforce similarity threshold; return top matching chunks with citation metadata.
     """

@@ -1,3 +1,7 @@
+import os
+import json
+import threading
+import httpx
 import pytest
 from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
@@ -8,11 +12,21 @@ from app.retrieval import (
     dot_product,
     embed_query,
     retrieve_knowledge,
+    _query_supabase_rpc,
     _query_local_chunks_cache,
+    get_local_chunks,
+    clear_chunks_cache,
 )
 from app.chat_service import build_system_instruction
 
 client = TestClient(app)
+
+@pytest.fixture(autouse=True)
+def reset_retrieval_cache():
+    """Ensure in-memory chunk cache is clean before and after each test."""
+    clear_chunks_cache()
+    yield
+    clear_chunks_cache()
 
 # 1. Math & Normalization Tests
 
@@ -112,7 +126,164 @@ def test_retrieval_thresholding_and_ranking():
             assert "url" in results[0]
             assert "publisher" in results[0]
 
-# 4. Prompt Injection & Formatting
+# 4. In-Memory Chunk Caching Tests
+
+def test_cache_loads_chunks_from_disk_and_subsequent_calls_reuse_cache():
+    mock_data = [
+        {
+            "content": "Sample cached medical chunk",
+            "source_title": "Test Title",
+            "publisher": "MedlinePlus",
+            "url": "https://medlineplus.gov/sample.html",
+            "embedding": [0.1] * 768,
+        }
+    ]
+    with patch("os.path.exists", return_value=True):
+        with patch("builtins.open", MagicMock()):
+            with patch("json.load", return_value=mock_data) as mock_json_load:
+                # First call loads from disk
+                chunks1 = get_local_chunks()
+                assert len(chunks1) == 1
+                assert chunks1[0]["source_title"] == "Test Title"
+                assert mock_json_load.call_count == 1
+
+                # Second call reuses in-memory cache without calling json.load again
+                chunks2 = get_local_chunks()
+                assert len(chunks2) == 1
+                assert mock_json_load.call_count == 1
+
+def test_cache_invalidation_allows_reloading():
+    mock_data = [{"content": "Data", "source_title": "Title", "publisher": "P", "url": "U", "embedding": [0.1] * 768}]
+    with patch("os.path.exists", return_value=True):
+        with patch("builtins.open", MagicMock()):
+            with patch("json.load", return_value=mock_data) as mock_json_load:
+                get_local_chunks()
+                assert mock_json_load.call_count == 1
+
+                # Invalidate cache
+                clear_chunks_cache()
+
+                # Subsequent call must reload from disk
+                get_local_chunks()
+                assert mock_json_load.call_count == 2
+
+def test_cache_missing_file_handled_safely():
+    with patch("os.path.exists", return_value=False):
+        chunks = get_local_chunks()
+        assert chunks == []
+
+def test_cache_malformed_json_handled_safely():
+    with patch("os.path.exists", return_value=True):
+        with patch("builtins.open", MagicMock()):
+            with patch("json.load", side_effect=json.JSONDecodeError("Invalid JSON", "doc", 0)):
+                chunks = get_local_chunks()
+                assert chunks == []
+
+def test_cache_unexpected_io_error_handled_safely():
+    with patch("os.path.exists", return_value=True):
+        with patch("builtins.open", side_effect=PermissionError("Permission denied")):
+            chunks = get_local_chunks()
+            assert chunks == []
+
+def test_cache_concurrent_calls_thread_safe():
+    mock_data = [
+        {
+            "content": "Concurrent data",
+            "source_title": "Concurrent",
+            "publisher": "MedlinePlus",
+            "url": "https://medlineplus.gov/concurrent.html",
+            "embedding": [0.1] * 768,
+        }
+    ]
+    load_count = 0
+
+    def slow_json_load(*args, **kwargs):
+        nonlocal load_count
+        load_count += 1
+        import time
+        time.sleep(0.01)
+        return mock_data
+
+    with patch("os.path.exists", return_value=True):
+        with patch("builtins.open", MagicMock()):
+            with patch("json.load", side_effect=slow_json_load):
+                results = []
+                threads = []
+
+                def worker():
+                    chunks = get_local_chunks()
+                    results.append(len(chunks))
+
+                for _ in range(10):
+                    t = threading.Thread(target=worker)
+                    threads.append(t)
+                    t.start()
+
+                for t in threads:
+                    t.join()
+
+                assert len(results) == 10
+                assert all(r == 1 for r in results)
+                # Ensure json.load was called exactly once across all 10 concurrent threads
+                assert load_count == 1
+
+# 5. Supabase RPC Retrieval Tests via httpx
+
+def test_supabase_rpc_success_via_httpx():
+    mock_rpc_data = [
+        {
+            "content": "Supabase chunk",
+            "source_title": "Supabase Source",
+            "publisher": "MedlinePlus",
+            "url": "https://medlineplus.gov/supabase.html",
+            "similarity": 0.88,
+        }
+    ]
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = mock_rpc_data
+
+    mock_client = MagicMock()
+    mock_client.post.return_value = mock_resp
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = None
+
+    with patch.dict(os.environ, {"SUPABASE_URL": "https://test.supabase.co", "SUPABASE_ANON_KEY": "test-key"}):
+        with patch("httpx.Client", return_value=mock_client):
+            results = _query_supabase_rpc([0.1] * 768)
+            assert results == mock_rpc_data
+            mock_client.post.assert_called_once()
+            call_kwargs = mock_client.post.call_args.kwargs
+            assert call_kwargs["json"]["match_threshold"] == 0.52
+            assert call_kwargs["json"]["match_count"] == 4
+            assert call_kwargs["headers"]["apikey"] == "test-key"
+
+def test_supabase_rpc_http_failure_falls_back():
+    mock_resp = MagicMock()
+    mock_resp.status_code = 500
+
+    mock_client = MagicMock()
+    mock_client.post.return_value = mock_resp
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = None
+
+    with patch.dict(os.environ, {"SUPABASE_URL": "https://test.supabase.co", "SUPABASE_ANON_KEY": "test-key"}):
+        with patch("httpx.Client", return_value=mock_client):
+            results = _query_supabase_rpc([0.1] * 768)
+            assert results is None
+
+def test_supabase_rpc_timeout_or_connection_error_falls_back():
+    mock_client = MagicMock()
+    mock_client.post.side_effect = httpx.ConnectTimeout("Connection timed out")
+    mock_client.__enter__.return_value = mock_client
+    mock_client.__exit__.return_value = None
+
+    with patch.dict(os.environ, {"SUPABASE_URL": "https://test.supabase.co", "SUPABASE_ANON_KEY": "test-key"}):
+        with patch("httpx.Client", return_value=mock_client):
+            results = _query_supabase_rpc([0.1] * 768)
+            assert results is None
+
+# 6. Prompt Injection & Formatting
 
 def test_build_system_instruction_with_retrieved_chunks():
     chunks = [
@@ -129,7 +300,7 @@ def test_build_system_instruction_with_retrieved_chunks():
     assert "Electrolytes help balance the amount of water in your body." in prompt
     assert "Never invent sources" in prompt
 
-# 5. Integration: Emergency Bypasses Retrieval Entirely
+# 7. Integration: Emergency Bypasses Retrieval Entirely
 
 @patch("main.retrieve_knowledge")
 @patch("main.generate_companion_reply")
@@ -151,7 +322,7 @@ def test_emergency_bypasses_retrieval_and_gemini(mock_gemini, mock_retrieve):
     mock_retrieve.assert_not_called()
     mock_gemini.assert_not_called()
 
-# 6. Integration: Normal Chat Retrieves Chunks and Returns Sources
+# 8. Integration: Normal Chat Retrieves Chunks and Returns Sources
 
 @patch("main.retrieve_knowledge")
 @patch("main.generate_companion_reply")
@@ -183,4 +354,3 @@ def test_normal_chat_retrieves_chunks_and_returns_sources(mock_gemini, mock_retr
 
     # Verify retrieval was invoked with the user message
     mock_retrieve.assert_called_once_with("How much sleep do adults need?")
-
