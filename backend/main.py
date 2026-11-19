@@ -111,22 +111,23 @@ def screen_emergency_endpoint(req: ScreenRequest):
 def chat_endpoint(req: ChatRequest, request: Request):
     """
     Main conversational endpoint for Dr. Anahitha.
-    1. Checks rate limit (20 req/min per IP).
-    2. Runs rule-based emergency detection BEFORE any conversation processing, retrieval, or Gemini call.
-    3. If emergency triggered, returns guidance immediately with emergency=true (no AI/retrieval call).
-    4. Resolves recent conversation context bounded by MAX_RECENT_TURNS.
-    5. Retrieves top chunks using the latest user query.
-    6. Calls Gemini with multi-turn context and retrieved medical excerpts.
-    7. Returns friendly fallback on AI failure (never crashes).
-    8. If user is authenticated, saves message history. If user is guest, stores nothing.
+    1. Runs rule-based emergency detection BEFORE rate-limit rejection, conversation processing,
+       retrieval, or Gemini call. Ensures users in crisis or medical emergency receive immediate
+       deterministic guidance (112 hotline) even if request quota is exhausted.
+    2. Checks rate limit (configurable: guest default 20/min per IP, auth default 60/min per user).
+    3. Resolves recent conversation context bounded by MAX_RECENT_TURNS.
+    4. Retrieves top chunks using the latest user query.
+    5. Calls Gemini with multi-turn context and retrieved medical excerpts.
+    6. Returns friendly fallback on AI failure (never crashes).
+    7. If user is authenticated, saves message history. If user is guest, stores nothing.
     """
-    # 1. Rate limiting (20 requests per minute per IP)
-    rate_limiter.check_rate_limit(request)
-
-    # Check for authenticated user (returns None for guests)
+    # Resolve authenticated user (returns None for guests)
     user = get_optional_user(request)
+    user_id = user["id"] if user else None
 
-    # 2. Safety screening: must run BEFORE any conversation processing, retrieval, or Gemini call
+    # 1. Safety screening: must run BEFORE rate-limit rejection, retrieval, or Gemini call.
+    # Life safety takes priority: a user in an emergency must receive deterministic guidance
+    # and hotline 112 instructions even if their rate limit quota is exhausted.
     emergency_result = detect_emergency(req.message)
     if emergency_result.is_emergency:
         reply_text = emergency_result.urgent_guidance or "These symptoms can be a sign of a serious emergency. Call 112 now."
@@ -152,6 +153,9 @@ def chat_endpoint(req: ChatRequest, request: Request):
             sources=[],
             conversation_id=saved_conv_id or req.conversation_id,
         )
+
+    # 2. Rate limiting (user ID for authenticated users, IP for guests; protects Gemini resources)
+    rate_limiter.check_rate_limit(request, user_id=user_id, resource="chat")
 
     # 3. Resolve recent conversation history (bounded by MAX_RECENT_TURNS)
     # Guest sessions pass history via req.history (never stored in DB)

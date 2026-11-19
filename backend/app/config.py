@@ -60,3 +60,28 @@ def get_allowed_cors_origins() -> List[str]:
     return ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 ALLOWED_CORS_ORIGINS = get_allowed_cors_origins()
+
+# Rate Limiting Configuration
+def get_rate_limit_guest() -> int:
+    """Configurable rate limit for unauthenticated guest requests (per window). Default: 20."""
+    try:
+        val = int(os.getenv("RATE_LIMIT_GUEST", os.getenv("RATE_LIMIT_GUEST_PER_MINUTE", "20")))
+        return max(1, val)
+    except ValueError:
+        return 20
+
+def get_rate_limit_auth() -> int:
+    """Configurable rate limit for authenticated user requests (per window). Default: 60."""
+    try:
+        val = int(os.getenv("RATE_LIMIT_AUTH", os.getenv("RATE_LIMIT_AUTH_PER_MINUTE", "60")))
+        return max(1, val)
+    except ValueError:
+        return 60
+
+def get_rate_limit_window_seconds() -> int:
+    """Configurable sliding-window duration in seconds. Default: 60."""
+    try:
+        val = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+        return max(1, val)
+    except ValueError:
+        return 60
