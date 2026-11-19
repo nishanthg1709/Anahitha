@@ -10,39 +10,55 @@ logger = logging.getLogger("anahitha.auth")
 def decode_supabase_token(token: str) -> Dict[str, Any]:
     """
     Decodes and validates a Supabase JWT.
-    If SUPABASE_JWT_SECRET is configured, verifies the HMAC/RSA signature.
-    Otherwise, parses claims securely (for dev/test environments).
+    Enforces cryptographic signature verification, expiration check, and subject validation.
+    If SUPABASE_JWT_SECRET is not configured, fails safely with HTTP 401.
+    Never decodes tokens without signature verification (no unverified fallback).
     """
     secret = get_supabase_jwt_secret()
+    if not secret:
+        logger.error("Authentication failed: SUPABASE_JWT_SECRET is not configured on the server")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication unavailable: server authentication secret is not configured",
+        )
 
     try:
-        if secret:
-            payload = jwt.decode(
-                token,
-                secret,
-                algorithms=["HS256", "RS256"],
-                options={"verify_aud": False},
-            )
-        else:
-            payload = jwt.decode(
-                token,
-                options={"verify_signature": False},
-                algorithms=["HS256", "RS256"],
-            )
+        payload = jwt.decode(
+            token,
+            secret,
+            algorithms=["HS256", "RS256"],
+            options={
+                "verify_signature": True,
+                "verify_exp": True,
+                "verify_aud": False,
+            },
+        )
 
-        user_id = payload.get("sub") or payload.get("id")
-        if not user_id:
+        user_id = payload.get("sub")
+        if not user_id or not isinstance(user_id, (str, int)) or not str(user_id).strip():
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token: missing subject (user_id)",
             )
 
         return {
-            "id": str(user_id),
+            "id": str(user_id).strip(),
             "email": payload.get("email", ""),
             "role": payload.get("role", "authenticated"),
         }
 
+    except jwt.ExpiredSignatureError:
+        logger.warning("JWT verification failed: token has expired")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token has expired",
+        )
+    except jwt.InvalidSignatureError:
+        logger.warning("JWT verification failed: invalid signature")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token signature",
+        )
     except jwt.PyJWTError as exc:
         logger.warning(f"JWT verification failed: {type(exc).__name__}")
         raise HTTPException(
@@ -81,5 +97,10 @@ def get_required_user(request: Request) -> Dict[str, Any]:
         )
 
     token = auth_header.split(" ", 1)[1].strip()
-    return decode_supabase_token(token)
+    if not token or token in ("null", "undefined", "none"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token missing or invalid.",
+        )
 
+    return decode_supabase_token(token)

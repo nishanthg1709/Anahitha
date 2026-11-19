@@ -8,17 +8,20 @@ from app.limiter import rate_limiter
 
 client = TestClient(app)
 
+TEST_JWT_SECRET = "test-secret-key-that-is-at-least-32-bytes-long-for-sha256"
+
 # Helper to create test tokens
 def create_test_token(user_id: str, email: str = "test@example.com") -> str:
     return jwt.encode(
         {"sub": user_id, "email": email, "role": "authenticated"},
-        "test-secret-key-that-is-at-least-32-bytes-long-for-sha256",
+        TEST_JWT_SECRET,
         algorithm="HS256",
     )
 
 @pytest.fixture(autouse=True)
-def reset_state():
-    """Reset database and rate limiter before each test."""
+def reset_state(monkeypatch):
+    """Reset database, rate limiter, and configure test JWT secret before each test."""
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
     db.reset()
     rate_limiter.reset()
 

@@ -9,15 +9,18 @@ from app.chat_service import build_gemini_contents, build_system_instruction
 
 client = TestClient(app)
 
+TEST_RAG_JWT_SECRET = "super-secret-jwt-key-for-testing-only-32bytes"
+
 @pytest.fixture(autouse=True)
-def clean_db():
+def clean_db(monkeypatch):
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_RAG_JWT_SECRET)
     db.reset()
     yield
     db.reset()
 
 def make_auth_headers(user_id: str = "test-user-1"):
     import jwt
-    token = jwt.encode({"sub": user_id, "aud": "authenticated", "role": "authenticated"}, "super-secret-jwt-key-for-testing-only-32bytes", algorithm="HS256")
+    token = jwt.encode({"sub": user_id, "aud": "authenticated", "role": "authenticated"}, TEST_RAG_JWT_SECRET, algorithm="HS256")
     return {"Authorization": f"Bearer {token}"}
 
 # --- 1. Follow-up Question that Depends on Previous Message ---

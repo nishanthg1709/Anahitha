@@ -2,12 +2,13 @@ import pytest
 from fastapi.testclient import TestClient
 from main import app
 from app.database import db
-from tests.test_accounts_database import create_test_token
+from tests.test_accounts_database import create_test_token, TEST_JWT_SECRET
 
 client = TestClient(app)
 
 @pytest.fixture(autouse=True)
-def reset_db_state():
+def reset_db_state(monkeypatch):
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
     db.reset()
 
 def test_delete_individual_conversation_enforces_rls():
