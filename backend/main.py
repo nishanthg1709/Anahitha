@@ -1,7 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
 from typing import Optional, List, Literal
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -204,14 +204,34 @@ def chat_endpoint(req: ChatRequest, request: Request):
         reply_text = emergency_result.urgent_guidance or "These symptoms can be a sign of a serious emergency. Call 112 now."
         saved_conv_id = None
         if user:
-            saved_conv_id = db.save_chat_message(
-                user_id=user["id"],
-                mode=req.mode,
-                user_content=req.message,
-                assistant_content=reply_text,
-                is_emergency=True,
-                conversation_id=req.conversation_id,
-            )
+            try:
+                saved_conv_id = db.save_chat_message(
+                    user_id=user["id"],
+                    mode=req.mode,
+                    user_content=req.message,
+                    assistant_content=reply_text,
+                    is_emergency=True,
+                    conversation_id=req.conversation_id,
+                )
+            except PermissionError:
+                logger.warning(
+                    f"RLS Isolation: User {user['id']} does not own conversation {req.conversation_id}. Forking new conversation for emergency."
+                )
+                try:
+                    saved_conv_id = db.save_chat_message(
+                        user_id=user["id"],
+                        mode=req.mode,
+                        user_content=req.message,
+                        assistant_content=reply_text,
+                        is_emergency=True,
+                        conversation_id=None,
+                    )
+                except Exception as inner_err:
+                    logger.error(f"Failed to persist emergency message to forked conversation: {type(inner_err).__name__}")
+                    saved_conv_id = None
+            except Exception as db_err:
+                logger.error(f"Emergency chat persistence failed: {type(db_err).__name__}")
+                saved_conv_id = None
 
         return ChatResponse(
             reply=reply_text,
@@ -237,15 +257,18 @@ def chat_endpoint(req: ChatRequest, request: Request):
             role_norm = "assistant" if t.role in ("assistant", "model") else "user"
             conversation_turns.append({"role": role_norm, "content": t.content})
     elif user and req.conversation_id:
-        db_msgs = db.get_recent_conversation_messages(
-            user_id=user["id"],
-            conversation_id=req.conversation_id,
-            limit=MAX_RECENT_TURNS,
-        )
-        for m in db_msgs:
-            if not m.get("is_emergency"):
-                role_norm = "user" if m.get("sender") == "user" else "assistant"
-                conversation_turns.append({"role": role_norm, "content": m.get("content", "")})
+        try:
+            db_msgs = db.get_recent_conversation_messages(
+                user_id=user["id"],
+                conversation_id=req.conversation_id,
+                limit=MAX_RECENT_TURNS,
+            )
+            for m in db_msgs:
+                if not m.get("is_emergency"):
+                    role_norm = "user" if m.get("sender") == "user" else "assistant"
+                    conversation_turns.append({"role": role_norm, "content": m.get("content", "")})
+        except Exception as e:
+            logger.error(f"Failed to fetch conversation history: {type(e).__name__}")
 
     # Bound context by MAX_RECENT_TURNS
     bounded_history = conversation_turns[-MAX_RECENT_TURNS:] if conversation_turns else None
@@ -280,14 +303,34 @@ def chat_endpoint(req: ChatRequest, request: Request):
     # 6. Save to history ONLY if logged in (guests store nothing)
     saved_conv_id = None
     if user:
-        saved_conv_id = db.save_chat_message(
-            user_id=user["id"],
-            mode=req.mode,
-            user_content=req.message,
-            assistant_content=reply_text,
-            is_emergency=False,
-            conversation_id=req.conversation_id,
-        )
+        try:
+            saved_conv_id = db.save_chat_message(
+                user_id=user["id"],
+                mode=req.mode,
+                user_content=req.message,
+                assistant_content=reply_text,
+                is_emergency=False,
+                conversation_id=req.conversation_id,
+            )
+        except PermissionError:
+            logger.warning(
+                f"RLS Isolation: User {user['id']} does not own conversation {req.conversation_id}. Forking new conversation."
+            )
+            try:
+                saved_conv_id = db.save_chat_message(
+                    user_id=user["id"],
+                    mode=req.mode,
+                    user_content=req.message,
+                    assistant_content=reply_text,
+                    is_emergency=False,
+                    conversation_id=None,
+                )
+            except Exception as inner_err:
+                logger.error(f"Failed to persist chat message to forked conversation: {type(inner_err).__name__}")
+                saved_conv_id = None
+        except Exception as db_err:
+            logger.error(f"Chat persistence failed: {type(db_err).__name__}")
+            saved_conv_id = None
 
     return ChatResponse(
         reply=reply_text,
@@ -305,8 +348,15 @@ def get_chat_history_endpoint(request: Request):
     Requires a valid Supabase JWT Bearer token.
     """
     user = get_required_user(request)
-    conversations = db.get_user_chat_history(user["id"])
-    return {"conversations": conversations}
+    try:
+        conversations = db.get_user_chat_history(user["id"])
+        return {"conversations": conversations}
+    except Exception as e:
+        logger.error(f"Failed to retrieve chat history: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve chat history safely",
+        )
 
 @app.delete("/api/chat/conversations/{conversation_id}")
 def delete_conversation_endpoint(conversation_id: str, request: Request):
@@ -315,10 +365,19 @@ def delete_conversation_endpoint(conversation_id: str, request: Request):
     Enforces RLS: User can only delete their own conversation.
     """
     user = get_required_user(request)
-    success = db.delete_conversation(user["id"], conversation_id)
+    try:
+        success = db.delete_conversation(user["id"], conversation_id)
+    except Exception as e:
+        logger.error(f"Failed to delete conversation: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete conversation safely",
+        )
     if not success:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="Conversation not found or unauthorized")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversation not found or unauthorized",
+        )
     return {"status": "ok", "message": "Conversation deleted successfully"}
 
 @app.delete("/api/user/data")
@@ -327,12 +386,19 @@ def delete_user_data_endpoint(request: Request):
     Deletes all saved conversations, messages, and profile data for the authenticated user.
     """
     user = get_required_user(request)
-    deleted_count = db.delete_user_data(user["id"])
-    return {
-        "status": "ok",
-        "deleted_conversations": deleted_count,
-        "message": "All user data deleted successfully",
-    }
+    try:
+        deleted_count = db.delete_user_data(user["id"])
+        return {
+            "status": "ok",
+            "deleted_conversations": deleted_count,
+            "message": "All user data deleted successfully",
+        }
+    except Exception as e:
+        logger.error(f"Failed to delete user data: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete user data safely",
+        )
 
 @app.get("/api/user/profile")
 def get_user_profile_endpoint(request: Request):
@@ -340,7 +406,14 @@ def get_user_profile_endpoint(request: Request):
     Retrieves the authenticated user's profile.
     """
     user = get_required_user(request)
-    return db.get_user_profile(user["id"], default_email=user.get("email", ""))
+    try:
+        return db.get_user_profile(user["id"], default_email=user.get("email", ""))
+    except Exception as e:
+        logger.error(f"Failed to retrieve user profile: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve user profile safely",
+        )
 
 @app.put("/api/user/profile")
 def update_user_profile_endpoint(req: ProfileUpdateRequest, request: Request):
@@ -348,4 +421,11 @@ def update_user_profile_endpoint(req: ProfileUpdateRequest, request: Request):
     Updates the authenticated user's profile display name.
     """
     user = get_required_user(request)
-    return db.update_user_profile(user["id"], display_name=req.display_name)
+    try:
+        return db.update_user_profile(user["id"], display_name=req.display_name)
+    except Exception as e:
+        logger.error(f"Failed to update user profile: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to update user profile safely",
+        )
