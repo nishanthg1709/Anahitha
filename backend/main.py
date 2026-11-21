@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from typing import Optional, List, Literal
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.config import (
     ALLOWED_CORS_ORIGINS,
@@ -11,6 +11,9 @@ from app.config import (
     get_gemini_model,
     get_gemini_fallback_model,
     MAX_RECENT_TURNS,
+    get_max_message_length,
+    get_max_history_entries,
+    get_max_combined_content_length,
 )
 from app.limiter import rate_limiter
 from app.healthcare.emergency import detect_emergency, EmergencyCheckResult
@@ -58,11 +61,27 @@ class HealthResponse(BaseModel):
 class ScreenRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000, description="The user's query or message to screen")
 
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, v: str) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("Screen message cannot be empty or whitespace only")
+        return v
+
 ChatMode = Literal["symptoms", "info", "guidance", "wellness", "chat"]
 
 class MessageTurn(BaseModel):
     role: Literal["user", "assistant", "model"] = Field(..., description="Role of the participant")
-    content: str = Field(..., max_length=1000, description="Content of the message turn")
+    content: str = Field(..., min_length=1, max_length=1000, description="Content of the message turn")
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, v: str) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("Turn content cannot be empty or whitespace only")
+        if len(v) > 1000:
+            raise ValueError("Turn content exceeds maximum allowed length of 1000 characters")
+        return v
 
 class SourceItem(BaseModel):
     title: str = Field(..., description="Title of the trusted health source")
@@ -72,8 +91,53 @@ class SourceItem(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000, description="User's query (max 1000 characters)")
     mode: ChatMode = Field(default="chat", description="Conversation mode")
-    conversation_id: Optional[str] = Field(default=None, description="Optional conversation ID for authenticated users")
-    history: Optional[List[MessageTurn]] = Field(default=None, description="Recent conversation turns (up to MAX_RECENT_TURNS)")
+    conversation_id: Optional[str] = Field(default=None, max_length=100, description="Optional conversation ID for authenticated users")
+    history: Optional[List[MessageTurn]] = Field(default=None, description="Recent conversation turns (up to MAX_HISTORY_ENTRIES)")
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, v: str) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("Message cannot be empty or whitespace only")
+        max_len = get_max_message_length()
+        if len(v) > max_len:
+            raise ValueError(f"Message exceeds maximum allowed length of {max_len} characters")
+        return v
+
+    @field_validator("conversation_id")
+    @classmethod
+    def validate_conversation_id(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            if not isinstance(v, str):
+                raise ValueError("conversation_id must be a string")
+            s = v.strip()
+            if not s:
+                return None
+            if len(s) > 100:
+                raise ValueError("conversation_id exceeds maximum length of 100 characters")
+            return s
+        return None
+
+    @field_validator("history")
+    @classmethod
+    def validate_history(cls, v: Optional[List[MessageTurn]]) -> Optional[List[MessageTurn]]:
+        if v is not None:
+            max_entries = get_max_history_entries()
+            if len(v) > max_entries:
+                raise ValueError(f"Conversation history exceeds maximum allowed entries of {max_entries}")
+        return v
+
+    @model_validator(mode="after")
+    def validate_combined_content(self) -> "ChatRequest":
+        max_combined = get_max_combined_content_length()
+        total_len = len(self.message)
+        if self.history:
+            total_len += sum(len(turn.content) for turn in self.history)
+        if total_len > max_combined:
+            raise ValueError(
+                f"Combined request content ({total_len} characters) exceeds maximum allowed length of {max_combined} characters"
+            )
+        return self
 
 class ChatResponse(BaseModel):
     reply: str
@@ -89,6 +153,13 @@ class ChatResponse(BaseModel):
 
 class ProfileUpdateRequest(BaseModel):
     display_name: str = Field(..., min_length=1, max_length=100)
+
+    @field_validator("display_name")
+    @classmethod
+    def validate_display_name(cls, v: str) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("Display name cannot be empty or whitespace only")
+        return v.strip()
 
 # --- Endpoints ---
 

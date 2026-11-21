@@ -110,3 +110,28 @@ def get_ai_total_timeout_seconds() -> float:
         return max(2.0, val)
     except ValueError:
         return 15.0
+
+# Request Validation & Resource Limits
+def get_max_message_length() -> int:
+    """Configurable maximum length in characters for a chat message. Default: 1000."""
+    try:
+        val = int(os.getenv("MAX_MESSAGE_LENGTH", "1000"))
+        return max(100, val)
+    except ValueError:
+        return 1000
+
+def get_max_history_entries() -> int:
+    """Configurable maximum number of history entries allowed in a request. Default: 20."""
+    try:
+        val = int(os.getenv("MAX_HISTORY_ENTRIES", "20"))
+        return max(1, val)
+    except ValueError:
+        return 20
+
+def get_max_combined_content_length() -> int:
+    """Configurable maximum total characters across message and history. Default: 10000."""
+    try:
+        val = int(os.getenv("MAX_COMBINED_CONTENT_LENGTH", "10000"))
+        return max(1000, val)
+    except ValueError:
+        return 10000
