@@ -85,3 +85,28 @@ def get_rate_limit_window_seconds() -> int:
         return max(1, val)
     except ValueError:
         return 60
+
+# AI Provider Reliability & Timeout Configuration
+def get_gemini_timeout_ms() -> int:
+    """Timeout in milliseconds for individual Gemini API calls (default: 10000ms / 10s)."""
+    try:
+        val = int(os.getenv("GEMINI_TIMEOUT_MS", "10000"))
+        return max(1000, val)
+    except ValueError:
+        return 10000
+
+def get_gemini_max_retries() -> int:
+    """Maximum retry attempts for transient Gemini errors (default: 1, range 0-3)."""
+    try:
+        val = int(os.getenv("GEMINI_MAX_RETRIES", "1"))
+        return max(0, min(3, val))
+    except ValueError:
+        return 1
+
+def get_ai_total_timeout_seconds() -> float:
+    """Overall total timeout budget in seconds for AI generation (default: 15.0s)."""
+    try:
+        val = float(os.getenv("AI_TOTAL_TIMEOUT_SECONDS", "15.0"))
+        return max(2.0, val)
+    except ValueError:
+        return 15.0

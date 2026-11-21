@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from app.config import get_gemini_api_key
+from app.config import get_gemini_api_key, get_gemini_timeout_ms
 
 logger = logging.getLogger("anahitha.retrieval")
 
@@ -96,7 +96,8 @@ def embed_query(query: str, api_key: Optional[str] = None) -> List[float]:
         return []
 
     try:
-        http_opts = types.HttpOptions(timeout=8000, retry_options=types.HttpRetryOptions(attempts=1))
+        embed_timeout = min(get_gemini_timeout_ms(), 6000)
+        http_opts = types.HttpOptions(timeout=embed_timeout, retry_options=types.HttpRetryOptions(attempts=1))
         client = genai.Client(api_key=key, http_options=http_opts)
         res = client.models.embed_content(
             model="gemini-embedding-001",

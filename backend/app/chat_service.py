@@ -7,6 +7,9 @@ from app.config import (
     get_gemini_model,
     get_gemini_api_key,
     get_gemini_fallback_model,
+    get_gemini_timeout_ms,
+    get_gemini_max_retries,
+    get_ai_total_timeout_seconds,
     MAX_RECENT_TURNS,
 )
 
@@ -123,6 +126,51 @@ def build_gemini_contents(
 
     return contents
 
+def is_transient_error(exc: Exception) -> bool:
+    """
+    Determines if an exception is a transient failure eligible for bounded retry or fallback.
+    """
+    err_str = str(exc).upper()
+    err_type = type(exc).__name__.upper()
+
+    # Explicit non-transient checks: 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found
+    if any(code in err_str for code in ["400", "INVALID_ARGUMENT", "BAD_REQUEST"]):
+        return False
+    if any(code in err_str for code in ["401", "UNAUTHENTICATED", "UNAUTHORIZED"]):
+        return False
+    if any(code in err_str for code in ["403", "PERMISSION_DENIED", "FORBIDDEN"]):
+        return False
+    if any(code in err_str for code in ["404", "NOT_FOUND"]):
+        return False
+
+    # Transient indicators
+    transient_indicators = [
+        "429", "RESOURCE_EXHAUSTED", "RATE_LIMIT", "TOO MANY REQUESTS",
+        "500", "INTERNAL",
+        "502", "BAD_GATEWAY",
+        "503", "UNAVAILABLE",
+        "504", "GATEWAY_TIMEOUT",
+        "DEADLINE", "TIMED OUT", "TIMEOUT",
+        "CONNECTION RESET", "CONNECTION REFUSED", "CONNECTION CLOSED",
+        "REMOTE DISCONNECTED", "BROKEN PIPE", "NETWORK ERROR",
+    ]
+    if any(ind in err_str or ind in err_type for ind in transient_indicators):
+        return True
+
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+
+    return False
+
+
+def _sanitize_error_message(exc: Exception, api_key: str = "") -> str:
+    """
+    Sanitizes error string to prevent leaking API keys, credentials, or traces.
+    """
+    err_type = type(exc).__name__
+    return f"AI generation error ({err_type})"
+
+
 def generate_companion_reply(
     message: str,
     mode: str = "chat",
@@ -132,7 +180,7 @@ def generate_companion_reply(
     """
     Calls Gemini using the official google-genai SDK.
     Returns (reply_text, error_message).
-    Enforces a strict timeout budget (total wait under 15s) and sensible token limit (1024).
+    Enforces a strict timeout budget, bounded transient retries, and fallback failover.
     Logs which model produced each answer (server console only).
     Never crashes; returns a friendly error message on failure or quota exhaustion.
     """
@@ -147,6 +195,10 @@ def generate_companion_reply(
     start_time = time.time()
     primary_model = get_gemini_model()
     fallback_model = get_gemini_fallback_model()
+    max_retries = get_gemini_max_retries()
+    base_timeout_ms = get_gemini_timeout_ms()
+    total_budget = get_ai_total_timeout_seconds()
+
     system_instruction = build_system_instruction(
         mode,
         retrieved_chunks=retrieved_chunks,
@@ -158,73 +210,87 @@ def generate_companion_reply(
         max_turns=MAX_RECENT_TURNS,
     )
 
-    # Google API minimum deadline is 10s (10000ms).
-    # Setting attempts=1 avoids exponential backoff loops and ensures wait stays under ~15s.
-    primary_timeout_ms = 10000
+    has_fallback = bool(fallback_model and fallback_model != primary_model)
+    max_primary_attempts = 1 if has_fallback else (1 + max_retries)
 
-    try:
-        http_opts = types.HttpOptions(
-            timeout=primary_timeout_ms,
-            retry_options=types.HttpRetryOptions(attempts=1),
-        )
-        client = genai.Client(api_key=api_key, http_options=http_opts)
+    attempts = 0
+    last_exception = None
 
-        response = client.models.generate_content(
-            model=primary_model,
-            contents=contents_payload,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.7,
-                max_output_tokens=1024,
-            ),
-        )
-
-        reply = getattr(response, "text", "") or ""
-        if not reply.strip():
-            logger.error(f"Gemini API ({primary_model}) returned an empty text response")
-            return (FRIENDLY_ERROR_MESSAGE, "Empty response from AI model")
-
-        # Log which model produced the answer (server console only)
-        logger.info(f"Answer generated using model: {primary_model}")
-        return (reply.strip(), None)
-
-    except Exception as exc:
-        err_type = type(exc).__name__
-        status_code = getattr(exc, "code", getattr(exc, "status_code", "Unknown"))
-        short_msg = str(exc)[:200]
-
-        # Ensure no key is ever in the message
-        if api_key and api_key in short_msg:
-            short_msg = short_msg.replace(api_key, "[REDACTED]")
-
-        # Log ONLY error type, HTTP status, and short message to server console
-        logger.error(
-            f"Gemini API call ({primary_model}) failed: error_type={err_type}, status={status_code}, message={short_msg}"
-        )
-
+    while attempts < max_primary_attempts:
+        attempts += 1
         elapsed = time.time() - start_time
-        remaining_budget = 15.0 - elapsed
+        remaining = total_budget - elapsed
+        if remaining <= 1.0:
+            logger.warning(f"Timeout budget exhausted before primary attempt {attempts}")
+            return (FRIENDLY_ERROR_MESSAGE, "AI generation error (TimeoutError)")
 
-        # Attempt fallback only if:
-        # 1. Fallback model is configured and different from primary
-        # 2. Error is a transient server unavailability/timeout
-        is_transient = (
-            "503" in str(exc)
-            or "504" in str(exc)
-            or "UNAVAILABLE" in str(exc)
-            or "DEADLINE" in str(exc)
-            or "timed out" in str(exc).lower()
-            or "timeout" in err_type.lower()
-        )
+        call_timeout_ms = min(base_timeout_ms, max(2000, int(remaining * 1000)))
 
-        if fallback_model and primary_model != fallback_model and is_transient:
+        try:
+            http_opts = types.HttpOptions(
+                timeout=call_timeout_ms,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            )
+            client = genai.Client(api_key=api_key, http_options=http_opts)
+
+            response = client.models.generate_content(
+                model=primary_model,
+                contents=contents_payload,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.7,
+                    max_output_tokens=1024,
+                ),
+            )
+
+            try:
+                reply = getattr(response, "text", "") or ""
+            except (ValueError, AttributeError):
+                reply = ""
+
+            if not reply.strip():
+                logger.error(f"Gemini API ({primary_model}) returned an empty text response")
+                last_exception = Exception("Empty response from AI model")
+                break
+
+            logger.info(f"Answer generated using model: {primary_model}")
+            return (reply.strip(), None)
+
+        except Exception as exc:
+            last_exception = exc
+            err_type = type(exc).__name__
+            status_code = getattr(exc, "code", getattr(exc, "status_code", "Unknown"))
+            clean_msg = str(exc)[:200]
+            if api_key and api_key in clean_msg:
+                clean_msg = clean_msg.replace(api_key, "[REDACTED]")
+
+            logger.error(
+                f"Gemini API call ({primary_model}) attempt {attempts}/{max_primary_attempts} failed: "
+                f"error_type={err_type}, status={status_code}, message={clean_msg}"
+            )
+
+            if not is_transient_error(exc):
+                logger.info(f"Non-transient error ({err_type}); skipping retries and fallback")
+                return (FRIENDLY_ERROR_MESSAGE, _sanitize_error_message(exc, api_key))
+
+            # If more attempts left on primary and budget permits, brief pause before retry
+            if attempts < max_primary_attempts and (total_budget - (time.time() - start_time)) > 2.0:
+                logger.info(f"Transient error on {primary_model}; retrying ({attempts}/{max_primary_attempts})...")
+                time.sleep(0.1)
+
+    # Attempt fallback if primary encountered transient failure and fallback model is configured
+    if has_fallback and last_exception and is_transient_error(last_exception):
+        elapsed = time.time() - start_time
+        remaining = total_budget - elapsed
+        if remaining > 1.5:
+            fb_timeout_ms = min(base_timeout_ms, max(2000, int(remaining * 1000)))
             try:
                 logger.info(
-                    f"Primary model {primary_model} transient failure ({err_type}). "
-                    f"Attempting configured fallback model: {fallback_model}..."
+                    f"Primary model {primary_model} transient failure. "
+                    f"Attempting configured fallback model: {fallback_model} (timeout={fb_timeout_ms}ms)..."
                 )
                 fb_http_opts = types.HttpOptions(
-                    timeout=10000,
+                    timeout=fb_timeout_ms,
                     retry_options=types.HttpRetryOptions(attempts=1),
                 )
                 fb_client = genai.Client(api_key=api_key, http_options=fb_http_opts)
@@ -237,14 +303,21 @@ def generate_companion_reply(
                         max_output_tokens=1024,
                     ),
                 )
-                fb_text = getattr(fallback_resp, "text", "") or ""
+                try:
+                    fb_text = getattr(fallback_resp, "text", "") or ""
+                except (ValueError, AttributeError):
+                    fb_text = ""
+
                 if fb_text.strip():
                     logger.info(f"Answer generated using fallback model: {fallback_model}")
                     return (fb_text.strip(), None)
             except Exception as fb_exc:
                 fb_status = getattr(fb_exc, "code", getattr(fb_exc, "status_code", "Unknown"))
                 logger.error(
-                    f"Fallback model call ({fallback_model}) failed: error_type={type(fb_exc).__name__}, status={fb_status}"
+                    f"Fallback model call ({fallback_model}) failed: "
+                    f"error_type={type(fb_exc).__name__}, status={fb_status}"
                 )
+                last_exception = fb_exc
 
-        return (FRIENDLY_ERROR_MESSAGE, f"AI generation error ({err_type})")
+    err_msg = _sanitize_error_message(last_exception, api_key) if last_exception else "AI generation error"
+    return (FRIENDLY_ERROR_MESSAGE, err_msg)
