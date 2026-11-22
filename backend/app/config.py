@@ -30,11 +30,32 @@ def get_supabase_url() -> str:
 def get_supabase_anon_key() -> str:
     return os.getenv("SUPABASE_ANON_KEY", "").strip()
 
+def get_supabase_service_role_key() -> str:
+    """Never print or expose this key to clients! Used strictly server-side."""
+    return os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
 def get_supabase_jwt_secret() -> str:
     return os.getenv("SUPABASE_JWT_SECRET", "").strip()
 
 def is_supabase_configured() -> bool:
     return bool(get_supabase_url() and get_supabase_anon_key())
+
+def is_supabase_service_configured() -> bool:
+    """Returns True if Supabase server-side persistence credentials are configured."""
+    return bool(get_supabase_url() and get_supabase_service_role_key())
+
+# Firebase Authentication Configuration
+def get_firebase_project_id() -> str:
+    """Returns configured Firebase project ID, falling back to GOOGLE_CLOUD_PROJECT."""
+    return os.getenv("FIREBASE_PROJECT_ID", os.getenv("GOOGLE_CLOUD_PROJECT", "")).strip()
+
+def get_firebase_credentials_path() -> str:
+    """Returns optional path to Firebase service account JSON credentials."""
+    return os.getenv("FIREBASE_CREDENTIALS_PATH", os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")).strip()
+
+def is_firebase_configured() -> bool:
+    """Returns True if Firebase project ID or explicit credentials are configured."""
+    return bool(get_firebase_project_id() or get_firebase_credentials_path())
 
 def is_trusted_proxy_enabled() -> bool:
     """Returns True if the backend is configured behind a trusted reverse proxy."""

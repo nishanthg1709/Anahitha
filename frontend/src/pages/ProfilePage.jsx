@@ -12,6 +12,7 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { getApiUrl } from '../lib/api'
 
 export default function ProfilePage() {
   const { user, session } = useAuth()
@@ -26,7 +27,7 @@ export default function ProfilePage() {
     const fetchProfile = async () => {
       try {
         const token = session?.access_token || ''
-        const response = await fetch('http://127.0.0.1:8000/api/user/profile', {
+        const response = await fetch(getApiUrl('/api/user/profile'), {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -38,11 +39,19 @@ export default function ProfilePage() {
           setEmail(data.email || user?.email || '')
           setCreatedDate(data.created_at || user?.created_at || new Date().toISOString())
         } else {
-          setDisplayName(user?.user_metadata?.display_name || user?.email?.split('@')[0] || '')
+          setDisplayName(
+            user?.user_metadata?.display_name ||
+            (user?.email ? user.email.split('@')[0] : '') ||
+            ''
+          )
           setEmail(user?.email || '')
         }
       } catch {
-        setDisplayName(user?.user_metadata?.display_name || user?.email?.split('@')[0] || '')
+        setDisplayName(
+          user?.user_metadata?.display_name ||
+          (user?.email ? user.email.split('@')[0] : '') ||
+          ''
+        )
         setEmail(user?.email || '')
       }
     }
@@ -60,7 +69,7 @@ export default function ProfilePage() {
 
     try {
       const token = session?.access_token || ''
-      const response = await fetch('http://127.0.0.1:8000/api/user/profile', {
+      const response = await fetch(getApiUrl('/api/user/profile'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -129,7 +138,7 @@ export default function ProfilePage() {
             </div>
             <div>
               <h2 className="font-serif font-bold text-xl text-plum">{displayName || 'User'}</h2>
-              <p className="text-xs text-plum/60">{email}</p>
+              <p className="text-xs text-plum/60">{email || 'No email provided'}</p>
             </div>
           </div>
 
@@ -170,8 +179,8 @@ export default function ProfilePage() {
               <div className="relative">
                 <Mail className="w-4 h-4 text-plum/40 absolute left-3.5 top-3" />
                 <input
-                  type="email"
-                  value={email}
+                  type="text"
+                  value={email || ''}
                   disabled
                   className="w-full bg-lavender-light/30 border border-lavender/50 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-plum/60 cursor-not-allowed"
                 />

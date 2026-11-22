@@ -7,6 +7,7 @@ export const AuthContext = createContext({
   isConfigured: false,
   signUp: async () => {},
   signIn: async () => {},
+  signInWithGoogle: async () => {},
+  resetPassword: async () => ({ data: null, error: null }),
   signOut: async () => {},
 })
-

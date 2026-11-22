@@ -1,125 +1,166 @@
+"""
+Tests for Phase 4 Batch 4.2: Firebase Backend Authentication Security & Token Verification.
+
+Covers:
+1. Valid Firebase ID token verification (signature, expiration, audience, issuer, UID).
+2. Normalized user output: {"id": uid, "email": email, "role": "authenticated"}.
+3. Rejection of invalid token signature (HTTP 401).
+4. Rejection of expired token (HTTP 401).
+5. Rejection of revoked token (HTTP 401).
+6. Rejection of token with wrong project ID / audience (HTTP 401).
+7. Rejection of token with missing or empty UID (HTTP 401).
+8. Rejection of unsigned (alg=none) token (HTTP 401).
+9. Missing Firebase configuration fails safely with HTTP 401 (no unverified bypass).
+10. Misconfigured credentials path fails safely with HTTP 500.
+11. Optional auth supports guest chat (no header, null token, invalid token).
+12. Guest chat cannot access authenticated user data.
+13. Protected endpoints reject unauthenticated and invalid tokens.
+"""
+
 import time
-import jwt
 import pytest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
+import firebase_admin
+from firebase_admin import auth as firebase_auth
+
 from main import app
-from app.auth import decode_supabase_token
+from app.auth import verify_firebase_token, decode_supabase_token, get_firebase_app
 from app.database import db
 from app.limiter import rate_limiter
 
 client = TestClient(app)
 
-TEST_SECRET = "test-secret-key-that-is-at-least-32-bytes-long-for-sha256"
-WRONG_SECRET = "completely-wrong-secret-key-32-bytes-long-for-testing"
+TEST_PROJECT_ID = "test-anahitha-project"
+
 
 @pytest.fixture(autouse=True)
 def setup_auth_environment(monkeypatch):
-    """Ensure clean database, rate limiter, and standard test JWT secret."""
-    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_SECRET)
+    """Ensure clean database, rate limiter, and test Firebase configuration."""
+    monkeypatch.setenv("FIREBASE_PROJECT_ID", TEST_PROJECT_ID)
     db.reset()
     rate_limiter.reset()
 
-# 1. A valid signed JWT is accepted
-def test_valid_signed_jwt_accepted():
-    token = jwt.encode(
-        {"sub": "user-valid-123", "email": "valid@example.com", "role": "authenticated"},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    payload = decode_supabase_token(token)
-    assert payload["id"] == "user-valid-123"
-    assert payload["email"] == "valid@example.com"
-    assert payload["role"] == "authenticated"
 
-    # Also test via HTTP endpoint
-    resp = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 200
-    assert "conversations" in resp.json()
+# 1. A valid Firebase ID token is accepted and normalized
+def test_valid_firebase_token_accepted():
+    mock_payload = {
+        "uid": "user-valid-firebase-123",
+        "email": "valid@example.com",
+        "role": "authenticated",
+        "aud": TEST_PROJECT_ID,
+        "iss": f"https://securetoken.google.com/{TEST_PROJECT_ID}",
+    }
 
-# 2. An invalid JWT signature is rejected
+    with patch("firebase_admin.auth.verify_id_token", return_value=mock_payload):
+        # Direct function test
+        user = verify_firebase_token("valid-firebase-token")
+        assert user["id"] == "user-valid-firebase-123"
+        assert user["email"] == "valid@example.com"
+        assert user["role"] == "authenticated"
+
+        # Backward compatibility alias test
+        user_alias = decode_supabase_token("valid-firebase-token")
+        assert user_alias["id"] == "user-valid-firebase-123"
+
+        # HTTP Endpoint test
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer valid-firebase-token"})
+        assert resp.status_code == 200
+        assert "conversations" in resp.json()
+
+
+# 2. An invalid token signature is rejected
 def test_invalid_jwt_signature_rejected():
-    token = jwt.encode(
-        {"sub": "attacker-spoofed-user", "email": "attacker@example.com", "role": "authenticated"},
-        WRONG_SECRET,
-        algorithm="HS256",
-    )
-    resp = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 401
-    assert "Invalid token signature" in resp.json()["detail"] or "credentials" in resp.json()["detail"]
+    with patch(
+        "firebase_admin.auth.verify_id_token",
+        side_effect=firebase_auth.InvalidIdTokenError("Token signature verification failed"),
+    ):
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer invalid-signature-token"})
+        assert resp.status_code == 401
+        assert "credentials" in resp.json()["detail"].lower() or "invalid" in resp.json()["detail"].lower()
 
-# 3. An unsigned JWT is rejected (algorithm=none or missing signature segment)
+
+# 3. An unsigned token or alg=none is rejected
 def test_unsigned_jwt_rejected():
-    # Attempting to forge token with algorithm='none'
-    unsigned_token = jwt.encode(
-        {"sub": "attacker-unsigned-user", "role": "authenticated"},
-        key="",
-        algorithm="none",
-    )
-    resp = client.get("/api/chat/history", headers={"Authorization": f"Bearer {unsigned_token}"})
-    assert resp.status_code == 401
+    with patch(
+        "firebase_admin.auth.verify_id_token",
+        side_effect=firebase_auth.InvalidIdTokenError("Algorithm none is rejected"),
+    ):
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer unsigned.token.here"})
+        assert resp.status_code == 401
 
-    # Attempting with truncated signature (header.payload only)
-    segments = unsigned_token.split(".")
-    raw_unsigned = f"{segments[0]}.{segments[1]}."
-    resp_raw = client.get("/api/chat/history", headers={"Authorization": f"Bearer {raw_unsigned}"})
-    assert resp_raw.status_code == 401
 
-# 4. A JWT with an invalid or missing subject is rejected
+# 4. A token with missing or empty subject / UID is rejected
 def test_jwt_missing_or_empty_subject_rejected():
-    # Token missing 'sub'
-    token_no_sub = jwt.encode(
-        {"email": "nosub@example.com", "role": "authenticated"},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    resp1 = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token_no_sub}"})
-    assert resp1.status_code == 401
-    assert "missing subject" in resp1.json()["detail"]
+    # Missing UID
+    with patch("firebase_admin.auth.verify_id_token", return_value={"email": "nouid@example.com"}):
+        resp1 = client.get("/api/chat/history", headers={"Authorization": "Bearer token-no-uid"})
+        assert resp1.status_code == 401
+        assert "missing subject" in resp1.json()["detail"].lower()
 
-    # Token with empty string 'sub'
-    token_empty_sub = jwt.encode(
-        {"sub": "   ", "email": "empty@example.com"},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    resp2 = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token_empty_sub}"})
-    assert resp2.status_code == 401
+    # Empty whitespace UID
+    with patch("firebase_admin.auth.verify_id_token", return_value={"uid": "   ", "email": "empty@example.com"}):
+        resp2 = client.get("/api/chat/history", headers={"Authorization": "Bearer token-empty-uid"})
+        assert resp2.status_code == 401
+        assert "missing subject" in resp2.json()["detail"].lower()
 
-    # Token with null 'sub'
-    token_null_sub = jwt.encode(
-        {"sub": None, "email": "null@example.com"},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    resp3 = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token_null_sub}"})
-    assert resp3.status_code == 401
 
-# 5. An expired JWT is rejected
+# 5. An expired token is rejected
 def test_expired_jwt_rejected():
-    past_timestamp = int(time.time()) - 3600  # 1 hour ago
-    expired_token = jwt.encode(
-        {"sub": "expired-user", "exp": past_timestamp},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    resp = client.get("/api/chat/history", headers={"Authorization": f"Bearer {expired_token}"})
-    assert resp.status_code == 401
-    assert "expired" in resp.json()["detail"]
+    with patch(
+        "firebase_admin.auth.verify_id_token",
+        side_effect=firebase_auth.ExpiredIdTokenError("Firebase ID token has expired", Exception("expired")),
+    ):
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer expired-token"})
+        assert resp.status_code == 401
+        assert "expired" in resp.json()["detail"].lower()
 
-# 6. Missing JWT secret configuration does not bypass authentication (fails safely)
-def test_missing_jwt_secret_configuration_fails_safely(monkeypatch):
-    monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
-    token = jwt.encode(
-        {"sub": "any-user", "role": "authenticated"},
-        TEST_SECRET,
-        algorithm="HS256",
-    )
-    resp = client.get("/api/chat/history", headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 401
-    assert "secret is not configured" in resp.json()["detail"]
 
-# 7. Optional authentication still supports guest chat
+# 6. A revoked token is rejected
+def test_revoked_token_rejected():
+    with patch(
+        "firebase_admin.auth.verify_id_token",
+        side_effect=firebase_auth.RevokedIdTokenError("Firebase ID token has been revoked"),
+    ):
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer revoked-token"})
+        assert resp.status_code == 401
+        assert "revoked" in resp.json()["detail"].lower()
+
+
+# 7. Token from wrong project / audience is rejected
+def test_wrong_project_audience_rejected():
+    with patch(
+        "firebase_admin.auth.verify_id_token",
+        side_effect=firebase_auth.InvalidIdTokenError("Firebase ID token has incorrect audience"),
+    ):
+        resp = client.get("/api/chat/history", headers={"Authorization": "Bearer token-wrong-aud"})
+        assert resp.status_code == 401
+
+
+# 8. Missing Firebase configuration fails safely (HTTP 401)
+def test_missing_firebase_configuration_fails_safely(monkeypatch):
+    monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+    monkeypatch.delenv("FIREBASE_CREDENTIALS_PATH", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+
+    resp = client.get("/api/chat/history", headers={"Authorization": "Bearer any-token"})
+    assert resp.status_code == 401
+    assert "not configured" in resp.json()["detail"].lower()
+
+
+# 9. Nonexistent credentials file path fails safely (HTTP 500)
+def test_missing_credentials_file_path_fails_safely(monkeypatch):
+    monkeypatch.setenv("FIREBASE_CREDENTIALS_PATH", "/nonexistent/path/service_account.json")
+    monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+
+    resp = client.get("/api/chat/history", headers={"Authorization": "Bearer any-token"})
+    assert resp.status_code == 500
+    assert "credentials file not found" in resp.json()["detail"].lower()
+
+
+# 10. Optional authentication still supports guest chat
 @patch("main.retrieve_knowledge", return_value=[])
 @patch("main.generate_companion_reply", return_value=("Guest response", None))
 def test_optional_auth_still_supports_guest_chat(mock_gemini, mock_retrieve):
@@ -147,9 +188,9 @@ def test_optional_auth_still_supports_guest_chat(mock_gemini, mock_retrieve):
     assert resp3.status_code == 200
     assert db.total_stored_messages() == 0
 
-# 8. Guest chat does not gain access to authenticated user data
+
+# 11. Guest chat does not gain access to authenticated user data
 def test_guest_chat_does_not_gain_access_to_user_data():
-    # Pre-populate database with an authenticated user's private data
     victim_id = "victim-user-123"
     conv_id = db.save_chat_message(
         user_id=victim_id,
@@ -180,7 +221,8 @@ def test_guest_chat_does_not_gain_access_to_user_data():
     assert db.total_stored_messages() == 2
     assert len(db.get_user_chat_history(victim_id)) == 1
 
-# 9. Protected endpoints remain protected
+
+# 12. Protected endpoints remain protected against unauthenticated and invalid tokens
 @pytest.mark.parametrize("endpoint,method,body", [
     ("/api/chat/history", "GET", None),
     ("/api/chat/conversations/dummy-id", "DELETE", None),

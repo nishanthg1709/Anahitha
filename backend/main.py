@@ -345,7 +345,7 @@ def get_chat_history_endpoint(request: Request):
     """
     Retrieves saved conversation history for the authenticated user.
     Enforces Row Level Security (RLS) - returns only the authenticated user's rows.
-    Requires a valid Supabase JWT Bearer token.
+    Requires a valid Firebase ID token (Bearer token).
     """
     user = get_required_user(request)
     try:

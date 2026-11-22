@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { getApiUrl } from '../lib/api'
 
 export default function HistoryPage() {
   const { session } = useAuth()
@@ -29,7 +30,7 @@ export default function HistoryPage() {
     const loadHistory = async () => {
       try {
         const token = session?.access_token || ''
-        const response = await fetch('http://127.0.0.1:8000/api/chat/history', {
+        const response = await fetch(getApiUrl('/api/chat/history'), {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -72,7 +73,7 @@ export default function HistoryPage() {
     setSuccessMsg(null)
     try {
       const token = session?.access_token || ''
-      const response = await fetch(`http://127.0.0.1:8000/api/chat/conversations/${conversationId}`, {
+      const response = await fetch(getApiUrl(`/api/chat/conversations/${conversationId}`), {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

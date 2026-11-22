@@ -21,6 +21,8 @@ __pycache__/
 .env.local
 .env.*.local
 *.env
+serviceAccountKey.json
+*serviceAccount*.json
 
 # Production Builds
 dist/

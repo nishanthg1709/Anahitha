@@ -22,7 +22,10 @@ export default function DashboardPage() {
     navigate('/')
   }
 
-  const displayName = user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'User'
+  const displayName =
+    user?.user_metadata?.display_name ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    'User'
 
   return (
     <div className="min-h-screen bg-[#FAF8FD] text-plum font-sans flex flex-col justify-between">
@@ -92,7 +95,7 @@ export default function DashboardPage() {
                 Welcome back, {displayName}
               </h1>
               <p className="text-xs text-plum/70 font-medium">
-                Signed in as <span className="font-mono text-plum/90">{user?.email}</span>
+                Signed in as <span className="font-mono text-plum/90">{user?.email || 'Authenticated User'}</span>
               </p>
             </div>
           </div>

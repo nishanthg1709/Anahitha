@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ChatPage from './ChatPage'
+import { AuthContext } from '../context/authContextBase'
 
 // Mock scrollIntoView since jsdom doesn't support it
 beforeEach(() => {
@@ -150,6 +151,100 @@ describe('ChatPage Component', () => {
     expect(
       screen.getByText(/i'm really sorry you're going through this, and i'm glad you told me/i)
     ).toBeDefined()
+  })
+
+  it('for authenticated user, immediately displays emergency card AND persists emergency turn to backend in background', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        reply: 'Emergency response from backend',
+        emergency: true,
+        conversation_id: 'conv-emergency-123',
+        sources: [],
+      }),
+    })
+
+    const mockAuthValue = {
+      user: { id: 'auth-user-1', email: 'auth@test.com' },
+      session: { access_token: 'valid-jwt-token-xyz' },
+      loading: false,
+    }
+
+    render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ChatPage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    )
+
+    const input = screen.getByLabelText(/message dr\. anahitha/i)
+    const sendBtn = screen.getByLabelText(/send message/i)
+
+    fireEvent.change(input, { target: { value: 'I have severe chest pain and difficulty breathing' } })
+    fireEvent.click(sendBtn)
+
+    // Immediate UI display: emergency card appears without waiting for network
+    const emergencyCard = await screen.findByTestId('emergency-card')
+    expect(emergencyCard).toBeDefined()
+    expect(
+      screen.getByText(/these symptoms can be a sign of a serious emergency\. call 112 now/i)
+    ).toBeDefined()
+
+    // Background persistence call happened
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+
+    const [url, options] = fetchSpy.mock.calls[0]
+    expect(url).toContain('/api/chat')
+    expect(options.method).toBe('POST')
+    expect(options.headers['Authorization']).toBe('Bearer valid-jwt-token-xyz')
+    const body = JSON.parse(options.body)
+    expect(body.message).toBe('I have severe chest pain and difficulty breathing')
+
+    // Ensure UI did not duplicate messages after fetch resolved
+    const allEmergencyCards = screen.getAllByTestId('emergency-card')
+    expect(allEmergencyCards.length).toBe(1)
+  })
+
+  it('for authenticated user, remains resilient when background persistence fetch fails', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockRejectedValueOnce(
+      new Error('Network connection failed')
+    )
+
+    const mockAuthValue = {
+      user: { id: 'auth-user-1', email: 'auth@test.com' },
+      session: { access_token: 'valid-jwt-token-xyz' },
+      loading: false,
+    }
+
+    render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ChatPage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    )
+
+    const input = screen.getByLabelText(/message dr\. anahitha/i)
+    const sendBtn = screen.getByLabelText(/send message/i)
+
+    fireEvent.change(input, { target: { value: 'I have severe chest pain' } })
+    fireEvent.click(sendBtn)
+
+    // Emergency guidance is immediately visible
+    const emergencyCard = await screen.findByTestId('emergency-card')
+    expect(emergencyCard).toBeDefined()
+
+    // Wait for background rejection to be caught
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    })
+
+    // UI continues to display emergency card with Call 112 without crashing
+    expect(screen.getByTestId('emergency-card')).toBeDefined()
+    expect(withinElement(emergencyCard, 'Call 112')).toBeDefined()
   })
 
   it('renders emergency card when backend returns emergency=true', async () => {

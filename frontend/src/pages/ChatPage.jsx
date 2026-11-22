@@ -29,6 +29,7 @@ import {
   EMERGENCY_SERIOUS_GUIDANCE,
 } from '../utils/emergencyDetector'
 import { useAuth } from '../hooks/useAuth'
+import { getApiUrl } from '../lib/api'
 
 const MODES = [
   { id: 'chat', label: '24/7 Chat', icon: MessageSquare, desc: 'Empathetic listening and health dialogue' },
@@ -330,6 +331,45 @@ export default function ChatPage({ initialEmergencyMode = false }) {
         timestamp: nowTimestamp,
       }
       setMessages((prev) => [...prev, emergencyReply])
+
+      // For authenticated sessions, communicate emergency turn to backend for persistence
+      // without delaying immediate guidance or showing duplicate messages
+      if (!isEmergencyMode && session?.access_token) {
+        const reqHeaders = {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        }
+        const recentHistory = messages
+          .filter((m) => !m.isEmergency && !m.isError && m.id !== 'welcome' && !String(m.id).startsWith('welcome-'))
+          .slice(-6)
+          .map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: m.text,
+          }))
+
+        const payload = {
+          message: trimmed,
+          mode: modeToUse,
+          history: recentHistory,
+          conversation_id: conversationId || null,
+        }
+
+        fetch(getApiUrl('/api/chat'), {
+          method: 'POST',
+          headers: reqHeaders,
+          body: JSON.stringify(payload),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data?.conversation_id) {
+              setConversationId(data.conversation_id)
+            }
+          })
+          .catch(() => {
+            // Network or persistence failure must never delay or degrade emergency guidance
+          })
+      }
+
       return
     }
 
@@ -358,7 +398,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
         conversation_id: isEmergencyMode ? null : (conversationId || null),
       }
 
-      const response = await fetch('http://127.0.0.1:8000/api/chat', {
+      const response = await fetch(getApiUrl('/api/chat'), {
         method: 'POST',
         headers: reqHeaders,
         body: JSON.stringify(payload),
