@@ -22,10 +22,10 @@ export default function Features() {
       borderColor: 'border-lavender',
     },
     {
-      title: 'Voice Assistance',
-      badge: 'Voice Input',
+      title: 'Voice Input',
+      badge: 'Speech-to-Text',
       description:
-        'Talk to Dr. Anahitha using your voice for a more natural interaction.',
+        'Speak directly into your microphone to convert your voice into text for effortless messaging.',
       icon: Mic,
       color: 'bg-blush/60',
       borderColor: 'border-rose/30',

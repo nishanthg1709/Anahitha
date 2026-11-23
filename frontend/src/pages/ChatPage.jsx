@@ -19,8 +19,6 @@ import {
   ShieldAlert,
   Mic,
   MicOff,
-  Volume2,
-  Square,
   ExternalLink,
 } from 'lucide-react'
 import {
@@ -64,10 +62,9 @@ export default function ChatPage({ initialEmergencyMode = false }) {
   const [waitDuration, setWaitDuration] = useState(0)
   const [conversationId, setConversationId] = useState(null)
 
-  // Voice state (Phase 5 - Web Speech API)
+  // Voice state (Speech-to-Text via Web Speech API)
   const [isListening, setIsListening] = useState(false)
   const [speechError, setSpeechError] = useState(null)
-  const [speakingMessageId, setSpeakingMessageId] = useState(null)
   const isSpeechRecognitionSupported =
     typeof window !== 'undefined' &&
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -117,7 +114,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
     }
   }, [isThinking])
 
-  // Cleanup speech synthesis & recognition on unmount
+  // Cleanup speech recognition on unmount
   useEffect(() => {
     return () => {
       if (recognitionRef.current) {
@@ -125,13 +122,6 @@ export default function ChatPage({ initialEmergencyMode = false }) {
           recognitionRef.current.abort()
         } catch {
           // Ignore speech recognition cleanup errors
-        }
-      }
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        try {
-          window.speechSynthesis.cancel()
-        } catch {
-          // Ignore speech synthesis cleanup errors
         }
       }
     }
@@ -181,45 +171,11 @@ export default function ChatPage({ initialEmergencyMode = false }) {
         const trimmed = transcript.trim()
         if (!trimmed) return
 
-        // Emergency check on speech input BEFORE sending or calling AI
-        const safetyCheck = detectEmergency(trimmed)
-        if (safetyCheck.isEmergency) {
-          // User needs quiet and immediate action: do NOT speak emergency aloud
-          if (typeof window !== 'undefined' && window.speechSynthesis) {
-            window.speechSynthesis.cancel()
-            setSpeakingMessageId(null)
-          }
-
-          const emergencyReplyText =
-            safetyCheck.category === 'CRISIS_SELF_HARM'
-              ? CRISIS_CARING_MESSAGE
-              : (safetyCheck.guidanceMessage || EMERGENCY_SERIOUS_GUIDANCE)
-          const nowTimestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: generateMessageId('user'),
-              sender: 'user',
-              mode: activeMode,
-              text: trimmed,
-              timestamp: nowTimestamp,
-            },
-            {
-              id: generateMessageId('emergency'),
-              sender: 'anahitha',
-              mode: activeMode,
-              text: emergencyReplyText,
-              isEmergency: true,
-              category: safetyCheck.category,
-              timestamp: nowTimestamp,
-            },
-          ])
-          return
-        }
-
-        // Non-emergency: send to Dr. Anahitha
-        handleSendMessage(trimmed, activeMode)
+        // Speech-to-text transcription: converts speech into text and places it in the chat input
+        setInputMessage((prev) => {
+          const combined = prev ? `${prev} ${trimmed}` : trimmed
+          return combined.slice(0, 1000)
+        })
       }
 
       recognitionRef.current = recognition
@@ -239,50 +195,6 @@ export default function ChatPage({ initialEmergencyMode = false }) {
       }
     }
     setIsListening(false)
-  }
-
-  const handleToggleSpeak = (messageId, rawText) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-
-    // If currently speaking this message, stop
-    if (speakingMessageId === messageId) {
-      window.speechSynthesis.cancel()
-      setSpeakingMessageId(null)
-      return
-    }
-
-    // Stop any active speech
-    window.speechSynthesis.cancel()
-
-    // Clean markdown for clear speech synthesis
-    const plainText = (rawText || '')
-      .replace(/[*#_`~>[\]]/g, '')
-      .replace(/\n+/g, ' ')
-      .trim()
-
-    const utterance = new SpeechSynthesisUtterance(plainText)
-    utterance.lang = 'en-US'
-
-    try {
-      const voices = window.speechSynthesis.getVoices?.() || []
-      const englishVoice = voices.find((v) => v.lang && v.lang.startsWith('en'))
-      if (englishVoice) {
-        utterance.voice = englishVoice
-      }
-    } catch {
-      // Fall back to default browser voice
-    }
-
-    utterance.onend = () => {
-      setSpeakingMessageId(null)
-    }
-
-    utterance.onerror = () => {
-      setSpeakingMessageId(null)
-    }
-
-    setSpeakingMessageId(messageId)
-    window.speechSynthesis.speak(utterance)
   }
 
   const handleSendMessage = async (customText, customMode) => {
@@ -310,12 +222,6 @@ export default function ChatPage({ initialEmergencyMode = false }) {
     // 2. Client-Side Safety Screener: MUST run BEFORE any network or AI call
     const safetyCheck = detectEmergency(trimmed)
     if (safetyCheck.isEmergency) {
-      // User needs quiet and immediate action: do NOT speak emergency aloud
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel()
-        setSpeakingMessageId(null)
-      }
-
       const emergencyReplyText =
         safetyCheck.category === 'CRISIS_SELF_HARM'
           ? CRISIS_CARING_MESSAGE
@@ -416,10 +322,6 @@ export default function ChatPage({ initialEmergencyMode = false }) {
 
       // If backend flagged emergency, show the exact same emergency card
       if (data.emergency) {
-        if (typeof window !== 'undefined' && window.speechSynthesis) {
-          window.speechSynthesis.cancel()
-          setSpeakingMessageId(null)
-        }
         const backendEmergencyReply = {
           id: generateMessageId('emergency-backend'),
           sender: 'anahitha',
@@ -778,35 +680,6 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                               </div>
                             </div>
                           )}
-
-                          {/* 5) Text-To-Speech for Dr. Anahitha's answers (Never shown for emergencies) */}
-                          <div className="pt-2 mt-2 border-t border-lavender/40 flex items-center justify-between">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleSpeak(msg.id, msg.text)}
-                              data-testid={`tts-button-${msg.id}`}
-                              className="inline-flex items-center space-x-1.5 text-xs text-plum/70 hover:text-plum font-medium px-2 py-1 rounded-lg hover:bg-lavender-light/50 transition-colors"
-                              aria-label={speakingMessageId === msg.id ? "Stop reading aloud" : "Read aloud"}
-                            >
-                              {speakingMessageId === msg.id ? (
-                                <>
-                                  <Square className="w-3.5 h-3.5 text-emergency-red fill-current" />
-                                  <span className="text-emergency-red font-semibold text-[11px]">Stop</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Volume2 className="w-3.5 h-3.5 text-plum/70" />
-                                  <span className="text-[11px]">Read aloud</span>
-                                </>
-                              )}
-                            </button>
-                            {speakingMessageId === msg.id && (
-                              <span className="text-[10px] text-plum/60 italic flex items-center space-x-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emergency-red animate-ping" />
-                                <span>Speaking in English...</span>
-                              </span>
-                            )}
-                          </div>
                         </div>
                       )}
                     </div>

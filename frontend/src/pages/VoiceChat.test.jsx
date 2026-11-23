@@ -14,11 +14,7 @@ function renderChat() {
   )
 }
 
-describe('Phase 5 - English Voice Integration', () => {
-  let mockSpeak
-  let mockCancel
-  let mockGetVoices
-
+describe('Speech-to-Text Voice Input Integration', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
@@ -26,34 +22,11 @@ describe('Phase 5 - English Voice Integration', () => {
 
     delete window.SpeechRecognition
     delete window.webkitSpeechRecognition
-
-    // Setup speech synthesis mock
-    mockSpeak = vi.fn()
-    mockCancel = vi.fn()
-    mockGetVoices = vi.fn().mockReturnValue([
-      { name: 'Google US English', lang: 'en-US' },
-    ])
-
-    window.speechSynthesis = {
-      speak: mockSpeak,
-      cancel: mockCancel,
-      getVoices: mockGetVoices,
-      speaking: false,
-    }
-
-    // Mock global SpeechSynthesisUtterance
-    window.SpeechSynthesisUtterance = vi.fn().mockImplementation(function (text) {
-      this.text = text
-      this.lang = 'en-US'
-      this.voice = null
-    })
   })
 
   afterEach(() => {
     delete window.SpeechRecognition
     delete window.webkitSpeechRecognition
-    delete window.speechSynthesis
-    delete window.SpeechSynthesisUtterance
   })
 
   it('shows unsupported note when SpeechRecognition is unavailable in the browser', () => {
@@ -84,14 +57,14 @@ describe('Phase 5 - English Voice Integration', () => {
     const micButton = screen.getByTestId('mic-button')
     expect(micButton).toBeDefined()
 
-    // Click mic to start
+    // Click mic to start listening
     act(() => {
       fireEvent.click(micButton)
     })
     expect(mockStart).toHaveBeenCalled()
     expect(screen.getByText(/Listening... speak clearly in English/i)).toBeDefined()
 
-    // Click stop on listening indicator or mic button
+    // Click stop on listening indicator
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: /^stop$/i }))
     })
@@ -121,7 +94,7 @@ describe('Phase 5 - English Voice Integration', () => {
     ).toBeDefined()
   })
 
-  it('intercepts emergency speech input before sending to Gemini and does NOT speak it aloud', async () => {
+  it('converts recognized speech into text and places it directly into the chat input', () => {
     let capturedRecognition = null
     window.SpeechRecognition = vi.fn().mockImplementation(function () {
       this.start = vi.fn()
@@ -137,74 +110,85 @@ describe('Phase 5 - English Voice Integration', () => {
       fireEvent.click(micButton)
     })
 
-    // Simulate voice recognizing an acute emergency symptom
+    // Simulate voice recognizing user speech
     act(() => {
       capturedRecognition.onresult({
-        results: [[{ transcript: "I have severe chest pain and can't breathe" }]],
+        results: [[{ transcript: 'I have had a mild headache since yesterday' }]],
       })
     })
 
-    // Verify user message appears
-    expect(
-      screen.getByText("I have severe chest pain and can't breathe")
-    ).toBeDefined()
-
-    // Verify emergency card is displayed with Call 112 button and guide link
-    expect(screen.getByTestId('emergency-card')).toBeDefined()
-    expect(screen.getAllByRole('link', { name: /call 112/i })[0]).toBeDefined()
-
-    // Safety constraint: Gemini fetch was NEVER called
-    expect(window.fetch).not.toHaveBeenCalled()
-
-    // Safety constraint: SpeechSynthesis was cancelled and NEVER spoke the emergency text
-    expect(mockCancel).toHaveBeenCalled()
-    expect(mockSpeak).not.toHaveBeenCalled()
-  })
-
-  it('provides Read Aloud on regular assistant replies and allows stopping playback', async () => {
-    renderChat()
-
-    // Find the initial welcome message from Dr. Anahitha
-    const readAloudBtn = screen.getByTestId('tts-button-welcome')
-    expect(readAloudBtn).toBeDefined()
-
-    // Click Read Aloud
-    act(() => {
-      fireEvent.click(readAloudBtn)
-    })
-    expect(mockCancel).toHaveBeenCalled()
-    expect(mockSpeak).toHaveBeenCalledTimes(1)
-    expect(screen.getByText(/Speaking in English.../i)).toBeDefined()
-
-    // Button transitions to Stop
-    const stopBtn = screen.getByRole('button', { name: /Stop reading aloud/i })
-    expect(stopBtn).toBeDefined()
-
-    // Click Stop
-    act(() => {
-      fireEvent.click(stopBtn)
-    })
-    expect(mockCancel).toHaveBeenCalledTimes(2)
-  })
-
-  it('guarantees emergency messages NEVER have a Read Aloud speaker button', () => {
-    renderChat()
-
+    // Verify transcript is placed in the chat input textbox
     const input = screen.getByRole('textbox', { name: /Message Dr. Anahitha/i })
+    expect(input.value).toBe('I have had a mild headache since yesterday')
+
+    // Verify message was not auto-sent before user submits
+    expect(screen.queryByText('I have had a mild headache since yesterday')).toBeNull()
+
+    // User can send the transcribed text normally
     act(() => {
-      fireEvent.change(input, { target: { value: 'someone collapsed and is unresponsive' } })
       fireEvent.submit(input.closest('form'))
     })
 
-    // Emergency card is shown
-    const emergencyCard = screen.getByTestId('emergency-card')
-    expect(emergencyCard).toBeDefined()
+    // Now message is sent and appears in conversation
+    expect(screen.getByText('I have had a mild headache since yesterday')).toBeDefined()
+  })
 
-    // Assert no TTS button exists within the emergency card or for the emergency message
-    const buttons = emergencyCard.querySelectorAll('button')
-    const hasTtsButton = Array.from(buttons).some((b) =>
-      b.getAttribute('aria-label')?.includes('Read aloud')
+  it('verifies ANAHITHA responds with text only and no TTS or voice playback buttons exist', () => {
+    renderChat()
+
+    // Welcome message is present
+    expect(screen.getByText(/Hello, I am Dr. Anahitha/i)).toBeDefined()
+
+    // Assert NO Text-to-Speech or Read Aloud buttons exist in DOM
+    expect(screen.queryByTestId('tts-button-welcome')).toBeNull()
+    const allButtons = screen.getAllByRole('button')
+    const hasReadAloudButton = allButtons.some((b) =>
+      b.getAttribute('aria-label')?.toLowerCase().includes('read aloud')
     )
-    expect(hasTtsButton).toBe(false)
+    expect(hasReadAloudButton).toBe(false)
+  })
+
+  it('allows emergency text to be detected and displayed properly when sent from transcribed input', () => {
+    let capturedRecognition = null
+    window.SpeechRecognition = vi.fn().mockImplementation(function () {
+      this.start = vi.fn()
+      this.stop = vi.fn()
+      this.abort = vi.fn()
+      capturedRecognition = this
+    })
+
+    renderChat()
+
+    const micButton = screen.getByTestId('mic-button')
+    act(() => {
+      fireEvent.click(micButton)
+    })
+
+    // Simulate speech-to-text with emergency symptoms
+    act(() => {
+      capturedRecognition.onresult({
+        results: [[{ transcript: 'someone collapsed and is unresponsive' }]],
+      })
+    })
+
+    const input = screen.getByRole('textbox', { name: /Message Dr. Anahitha/i })
+    expect(input.value).toBe('someone collapsed and is unresponsive')
+
+    // Submit the message
+    act(() => {
+      fireEvent.submit(input.closest('form'))
+    })
+
+    // Emergency card is displayed
+    expect(screen.getByTestId('emergency-card')).toBeDefined()
+    expect(screen.getAllByRole('link', { name: /call 112/i })[0]).toBeDefined()
+
+    // Verify no voice playback button on the emergency card
+    const emergencyCard = screen.getByTestId('emergency-card')
+    const emergencyButtons = emergencyCard.querySelectorAll('button')
+    const hasVoicePlayback = Array.from(emergencyButtons).some((b) =>
+      b.getAttribute('aria-label')?.toLowerCase().includes('read aloud')
+    )
+    expect(hasVoicePlayback).toBe(false)
   })
 })
