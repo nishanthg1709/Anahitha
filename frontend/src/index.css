@@ -46,13 +46,22 @@ body {
 }
 
 /* ==========================================================================
-   Premium Scroll Reveal & Interaction Animation System
+   Phase 9.1: Premium Animation Tokens & Interaction Foundation
    ========================================================================== */
 
 :root {
+  /* Animation Durations */
+  --duration-fast: 160ms;
+  --duration-standard: 240ms;
+  --duration-gentle: 360ms;
+  --duration-reveal: 680ms;
+  --reveal-duration: 680ms; /* Preserved backward compatibility */
+
+  /* Curated Easing Curves */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --reveal-duration: 680ms;
+  --ease-out-gentle: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-biophilic: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Base Scroll Reveal Element */
@@ -60,8 +69,8 @@ body {
   opacity: 0;
   transform: translateY(28px);
   will-change: transform, opacity;
-  transition: opacity var(--reveal-duration) var(--ease-spring),
-              transform var(--reveal-duration) var(--ease-spring);
+  transition: opacity var(--duration-reveal) var(--ease-spring),
+              transform var(--duration-reveal) var(--ease-spring);
 }
 
 .reveal-on-scroll.reveal-fade {
@@ -78,8 +87,8 @@ body {
   opacity: 0;
   transform: translateY(28px);
   will-change: transform, opacity;
-  transition: opacity var(--reveal-duration) var(--ease-spring),
-              transform var(--reveal-duration) var(--ease-spring);
+  transition: opacity var(--duration-reveal) var(--ease-spring),
+              transform var(--duration-reveal) var(--ease-spring);
 }
 
 .reveal-group .reveal-item.reveal-fade {
@@ -103,40 +112,87 @@ body {
 
 /* Interactive Hover Elevation & Press Feedback */
 .btn-interactive {
-  transition: transform 0.22s var(--ease-smooth),
-              box-shadow 0.22s var(--ease-smooth),
-              background-color 0.2s ease,
-              border-color 0.2s ease;
+  transition: transform var(--duration-standard) var(--ease-smooth),
+              box-shadow var(--duration-standard) var(--ease-smooth),
+              background-color var(--duration-fast) ease,
+              border-color var(--duration-fast) ease,
+              color var(--duration-fast) ease;
 }
 .btn-interactive:hover {
   transform: translateY(-2px);
 }
 .btn-interactive:active {
-  transform: translateY(0) scale(0.99);
+  transform: translateY(0.5px) scale(0.985);
+}
+.btn-interactive:focus-visible {
+  outline: 2px solid var(--color-plum, #3A2A5E);
+  outline-offset: 2px;
 }
 
+/* Interactive Card Elevation & Surface Feedback */
 .card-interactive {
-  transition: transform 0.25s var(--ease-smooth),
-              box-shadow 0.25s var(--ease-smooth),
-              border-color 0.25s ease;
+  transition: transform var(--duration-standard) var(--ease-smooth),
+              box-shadow var(--duration-standard) var(--ease-smooth),
+              border-color var(--duration-standard) ease;
 }
 .card-interactive:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -6px rgba(58, 42, 94, 0.08), 0 6px 14px -4px rgba(58, 42, 94, 0.04);
+}
+.card-interactive:active {
+  transform: translateY(-1px);
 }
 
-/* Pulse Beacon */
+/* Calm Biophilic Pulse Beacon (Refined for medical calm) */
 @keyframes subtlePulse {
   0%, 100% {
     transform: scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(1.08);
-    opacity: 0.85;
+    transform: scale(1.035);
+    opacity: 0.88;
   }
 }
 .animate-subtle-pulse {
-  animation: subtlePulse 2.4s ease-in-out infinite;
+  animation: subtlePulse 3.2s var(--ease-in-out-biophilic) infinite;
+}
+
+/* Biophilic Ambient Glow Beacon (Subtle health highlight) */
+@keyframes biophilicGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(242, 141, 178, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px 2px rgba(242, 141, 178, 0.22);
+  }
+}
+.animate-biophilic-glow {
+  animation: biophilicGlow 2.8s var(--ease-in-out-biophilic) infinite;
+}
+
+/* Soft Clinical Message Entrance */
+@keyframes messageEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-message-enter {
+  animation: messageEntrance var(--duration-gentle) var(--ease-spring) both;
+}
+
+/* Focus Visibility Utility */
+.focus-ring {
+  outline: 2px solid var(--color-plum, #3A2A5E);
+  outline-offset: 2px;
+}
+:focus-visible {
+  outline-color: var(--color-plum, #3A2A5E);
 }
 
 /* Fallback for no-js */
@@ -149,6 +205,7 @@ html.no-js .reveal-group .reveal-item {
 
 /* Full Accessibility & Reduced Motion Support */
 @media (prefers-reduced-motion: reduce) {
+  /* Preserve instant state visibility without motion */
   .reveal-on-scroll,
   .reveal-group .reveal-item {
     opacity: 1 !important;
@@ -156,10 +213,14 @@ html.no-js .reveal-group .reveal-item {
     transition: none !important;
   }
   .btn-interactive,
-  .card-interactive,
-  .animate-subtle-pulse {
+  .card-interactive {
     transform: none !important;
-    transition: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .animate-subtle-pulse,
+  .animate-biophilic-glow,
+  .animate-message-enter {
     animation: none !important;
+    transform: none !important;
   }
 }
