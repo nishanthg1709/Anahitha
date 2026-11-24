@@ -76,7 +76,7 @@ export default function SafetyTrust() {
                 return (
                   <div
                     key={item.title}
-                    className={`reveal-item ${staggerClass} card-interactive group p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-xs hover:shadow-md flex flex-col justify-between`}
+                    className={`reveal-item ${staggerClass} card-interactive group p-6 rounded-3xl bg-white/95 border border-lavender/70 shadow-xs flex flex-col justify-between`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">

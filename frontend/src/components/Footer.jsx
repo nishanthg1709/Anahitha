@@ -90,7 +90,7 @@ export default function Footer({ onOpenEmergency }) {
               </button>
               <Link
                 to="/emergency"
-                className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-medium transition-colors"
+                className="btn-interactive inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-medium transition-colors"
               >
                 <span>First-Aid Guides</span>
               </Link>

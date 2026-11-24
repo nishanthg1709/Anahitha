@@ -235,7 +235,9 @@ html.no-js .reveal-group .reveal-item {
   .animate-subtle-pulse,
   .animate-biophilic-glow,
   .animate-message-enter,
-  .animate-typing-dot {
+  .animate-typing-dot,
+  .animate-pulse,
+  .animate-ping {
     animation: none !important;
     transform: none !important;
   }
