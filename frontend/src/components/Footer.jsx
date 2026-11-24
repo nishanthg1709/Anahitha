@@ -12,7 +12,7 @@ export default function Footer({ onOpenEmergency }) {
     >
       <div className="reveal-group max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
-          {/* Brand Info: Upward Reveal */}
+          {/* Brand Info */}
           <div className="reveal-item md:col-span-5 space-y-4">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center">
@@ -23,25 +23,35 @@ export default function Footer({ onOpenEmergency }) {
               </span>
             </div>
             <p className="text-sm text-lavender-light/80 leading-relaxed max-w-sm font-normal">
-              Your AI Healthcare Companion. Meet Dr. Anahitha — your AI companion for understanding health information, exploring trusted medical resources and getting helpful healthcare guidance.
+              Your Clinical AI Healthcare Companion. Explore trusted health topics, prepare for doctor appointments, and experience compassionate conversational healthcare in the Sanctuary Solarium.
             </p>
           </div>
 
-          {/* Navigation Links: Sequential Entrance */}
+          {/* Navigation Links */}
           <div className="reveal-item stagger-1 md:col-span-3 space-y-3">
             <h4 className="text-xs uppercase font-bold tracking-widest text-rose">
               Navigation
             </h4>
             <ul className="space-y-2 text-sm text-lavender-light/80 font-medium">
               <li>
-                <a href="#features" className="hover:text-white transition-colors duration-200">
+                <a href="#sanctuary" className="hover:text-white transition-colors duration-200">
+                  Sanctuary Solarium
+                </a>
+              </li>
+              <li>
+                <a href="#about" className="hover:text-white transition-colors duration-200">
+                  About ANAHITHA
+                </a>
+              </li>
+              <li>
+                <a href="#capabilities" className="hover:text-white transition-colors duration-200">
                   Capabilities &amp; Modes
                 </a>
               </li>
               <li>
-                <Link to="/emergency-chat" className="hover:text-white transition-colors duration-200">
-                  24/7 Emergency Chat
-                </Link>
+                <a href="#how-it-works" className="hover:text-white transition-colors duration-200">
+                  How It Works
+                </a>
               </li>
               <li>
                 <a href="#safety" className="hover:text-white transition-colors duration-200">
@@ -49,9 +59,9 @@ export default function Footer({ onOpenEmergency }) {
                 </a>
               </li>
               <li>
-                <Link to="/emergency" className="hover:text-white transition-colors duration-200">
-                  First-Aid Guides
-                </Link>
+                <a href="#faq" className="hover:text-white transition-colors duration-200">
+                  Frequently Asked Questions
+                </a>
               </li>
               <li>
                 <Link to="/chat" className="hover:text-white transition-colors duration-200">
@@ -61,21 +71,30 @@ export default function Footer({ onOpenEmergency }) {
             </ul>
           </div>
 
-          {/* Emergency Notice in Footer */}
+          {/* Emergency Notice & Quick First-Aid Links */}
           <div className="reveal-item stagger-2 md:col-span-4 space-y-3">
             <h4 className="text-xs uppercase font-bold tracking-widest text-emergency-red">
-              Emergency Notice
+              Emergency Protocol
             </h4>
             <p className="text-xs text-lavender-light/70 leading-relaxed">
-              In an urgent medical emergency, call <strong>112</strong> (India) or your local emergency number immediately.
+              In an urgent medical emergency, call <strong>112</strong> (India) or your local emergency number immediately. ANAHITHA cannot dispatch emergency personnel.
             </p>
-            <button
-              onClick={onOpenEmergency}
-              className="btn-interactive inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emergency-red text-white text-xs font-bold shadow hover:bg-red-700"
-            >
-              <Phone className="w-3.5 h-3.5 fill-current" />
-              <span>Emergency Help (Dial 112)</span>
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onOpenEmergency}
+                className="btn-interactive inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emergency-red text-white text-xs font-bold shadow hover:bg-red-700"
+              >
+                <Phone className="w-3.5 h-3.5 fill-current" />
+                <span>Emergency Help (Dial 112)</span>
+              </button>
+              <Link
+                to="/emergency"
+                className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-medium transition-colors"
+              >
+                <span>First-Aid Guides</span>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -90,7 +109,7 @@ export default function Footer({ onOpenEmergency }) {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between text-[11px] text-lavender-light/60 pt-4">
-            <p>&copy; {new Date().getFullYear()} ANAHITHA Healthcare AI.</p>
+            <p>&copy; {new Date().getFullYear()} ANAHITHA Healthcare AI. All rights reserved.</p>
             <div className="flex items-center space-x-1 mt-2 sm:mt-0">
               <span>Dedicated to supportive healthcare communication</span>
               <Heart className="w-3 h-3 text-rose fill-current" />

@@ -1,59 +1,110 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Phone, Menu, X, HeartHandshake, User } from 'lucide-react'
+import { Phone, Menu, X, HeartHandshake, User, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 
 export default function Navbar({ onOpenEmergency }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('sanctuary')
   const { user } = useAuth()
   const shouldReduceMotion = useReducedMotion()
 
   const navLinks = [
-    { name: 'Features', href: '#features' },
-    { name: '24/7 Emergency Chat', href: '#emergency-chat' },
-    { name: 'Safety & Trust', href: '#safety' },
-    { name: 'First-Aid Guides', href: '/emergency' },
+    { name: 'Sanctuary', href: '#sanctuary' },
+    { name: 'About', href: '#about' },
+    { name: 'Capabilities', href: '#capabilities' },
+    { name: 'How It Works', href: '#how-it-works' },
+    { name: 'Safety', href: '#safety' },
+    { name: 'FAQ', href: '#faq' },
   ]
 
+  // Active section tracking (Scroll Spy)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const sectionIds = ['sanctuary', 'about', 'capabilities', 'how-it-works', 'safety', 'faq']
+
+    const handleScroll = () => {
+      const scrollPos = window.scrollY + 140
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const id = sectionIds[i]
+        const element = document.getElementById(id)
+        if (element) {
+          const top = element.offsetTop
+          if (scrollPos >= top) {
+            setActiveSection(id)
+            break
+          }
+        }
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  // Keyboard Escape key handling for mobile drawer accessibility
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [mobileMenuOpen])
+
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8FD]/90 backdrop-blur-md border-b border-lavender/40 transition-colors duration-300">
+    <header className="sticky top-0 z-40 bg-[#FAF8FD]/85 backdrop-blur-md border-b border-lavender/40 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center space-x-3 group transition-transform duration-200 hover:opacity-95">
+          {/* Logo & Brand Emblem */}
+          <Link
+            to="/"
+            className="flex items-center space-x-3 group transition-transform duration-200 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 rounded-xl"
+            aria-label="ANAHITHA Home"
+          >
             <div className="w-10 h-10 rounded-2xl bg-plum flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-200">
-              <HeartHandshake className="w-6 h-6 text-rose" />
+              <HeartHandshake className="w-5 h-5 text-rose" />
             </div>
             <div className="flex flex-col">
-              <span className="font-serif text-2xl font-bold tracking-tight text-plum">
-                ANAHITHA
+              <span className="font-serif text-2xl font-bold tracking-tight text-plum flex items-center space-x-1">
+                <span>ANAHITHA</span>
               </span>
               <span className="text-[10px] tracking-widest uppercase font-semibold text-plum/60 -mt-1">
-                Healthcare AI
+                Clinical Healthcare Companion
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="text-sm font-medium text-plum/80 hover:text-plum transition-colors duration-200 relative py-1 hover:underline underline-offset-4 decoration-rose decoration-2"
-              >
-                {link.name}
-              </a>
-            ))}
+          {/* Desktop Navigation Links (with Scroll Spy Highlighting) */}
+          <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2" aria-label="Main Navigation">
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href.replace('#', '')
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className={`text-xs xl:text-sm font-semibold px-3 py-1.5 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 ${
+                    isActive
+                      ? 'bg-lavender-light text-plum shadow-xs'
+                      : 'text-plum/70 hover:text-plum hover:bg-white/80'
+                  }`}
+                >
+                  {link.name}
+                </a>
+              )
+            })}
           </nav>
 
           {/* Action Area: Start Chat, Auth, & Emergency Button */}
-          <div className="hidden sm:flex items-center space-x-3">
+          <div className="hidden sm:flex items-center space-x-2.5">
             {user ? (
               <Link
                 to="/dashboard"
-                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200 flex items-center space-x-1"
+                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200 flex items-center space-x-1 focus-visible:outline-2 focus-visible:outline-plum"
               >
                 <User className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
@@ -61,7 +112,7 @@ export default function Navbar({ onOpenEmergency }) {
             ) : (
               <Link
                 to="/login"
-                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200"
+                className="text-xs font-semibold px-3 py-2 rounded-full text-plum hover:bg-lavender-light transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-plum"
               >
                 Log In
               </Link>
@@ -69,15 +120,15 @@ export default function Navbar({ onOpenEmergency }) {
 
             <Link
               to="/chat"
-              className="btn-interactive text-xs font-semibold px-4 py-2.5 rounded-full border border-plum/20 text-plum hover:bg-lavender-light hover:border-lavender"
+              className="btn-interactive text-xs font-semibold px-4 py-2.5 rounded-full border border-plum/20 bg-white/70 text-plum hover:bg-lavender-light hover:border-lavender shadow-xs focus-visible:outline-2 focus-visible:outline-plum"
             >
-              Start Conversation
+              Start Health Chat
             </Link>
 
             {/* Clearly visible Red Emergency Button */}
             <button
               onClick={onOpenEmergency}
-              className="btn-interactive flex items-center space-x-2 bg-emergency-red text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg shadow-emergency-red/25 hover:bg-red-700 hover:shadow-red-600/35"
+              className="btn-interactive flex items-center space-x-2 bg-emergency-red text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-md shadow-emergency-red/20 hover:bg-red-700 hover:shadow-red-600/30 focus-visible:outline-2 focus-visible:outline-emergency-red focus-visible:outline-offset-2"
               aria-label="Open emergency help"
             >
               <Phone className="w-3.5 h-3.5 fill-current animate-pulse" />
@@ -85,19 +136,23 @@ export default function Navbar({ onOpenEmergency }) {
             </button>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center space-x-2 md:hidden">
+          {/* Mobile Menu & Emergency Header Actions */}
+          <div className="flex items-center space-x-2 lg:hidden">
             <button
               onClick={onOpenEmergency}
-              className="bg-emergency-red text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 shadow"
+              className="bg-emergency-red text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 shadow-sm"
+              aria-label="Emergency help modal"
             >
               <Phone className="w-3 h-3 fill-current" />
               <span>Emergency</span>
             </button>
+
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-plum hover:bg-lavender-light focus:outline-none"
-              aria-label="Toggle menu"
+              className="p-2 rounded-xl text-plum hover:bg-lavender-light focus-visible:outline-2 focus-visible:outline-plum"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -105,54 +160,68 @@ export default function Navbar({ onOpenEmergency }) {
         </div>
       </div>
 
-      {/* Mobile Drawer with Smooth Animation */}
+      {/* Accessible Mobile Drawer with Smooth Animation */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile Navigation Menu"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: 'easeInOut' }}
-            className="md:hidden overflow-hidden bg-white/95 border-b border-lavender px-4 pt-3 pb-6 space-y-3 shadow-xl"
+            className="lg:hidden overflow-hidden bg-white/98 backdrop-blur-xl border-b border-lavender px-4 pt-3 pb-6 space-y-3 shadow-xl"
           >
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-xl text-sm font-medium text-plum hover:bg-lavender-light transition-colors"
-              >
-                {link.name}
-              </a>
-            ))}
-            <div className="pt-2 border-t border-lavender/50 flex flex-col space-y-2">
+            <nav className="space-y-1">
+              {navLinks.map((link) => {
+                const isActive = activeSection === link.href.replace('#', '')
+                return (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-lavender-light text-plum'
+                        : 'text-plum/80 hover:bg-lavender-light/50'
+                    }`}
+                  >
+                    {link.name}
+                  </a>
+                )
+              })}
+            </nav>
+
+            <div className="pt-3 border-t border-lavender/50 flex flex-col space-y-2.5">
               {user ? (
                 <>
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
                   >
                     Dashboard
                   </Link>
                   <Link
                     to="/history"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
                   >
                     Conversation History
                   </Link>
                   <Link
                     to="/profile"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
                   >
                     Profile
                   </Link>
                   <Link
                     to="/settings"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
                   >
                     Settings
                   </Link>
@@ -162,25 +231,27 @@ export default function Navbar({ onOpenEmergency }) {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2 rounded-xl border border-lavender text-plum text-xs font-semibold hover:bg-lavender-light transition-colors"
+                    className="text-center py-2.5 rounded-xl border border-lavender text-plum text-xs font-semibold hover:bg-lavender-light transition-colors"
                   >
                     Log In
                   </Link>
                   <Link
                     to="/signup"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2 rounded-xl bg-plum text-white text-xs font-semibold hover:bg-plum/90 transition-colors"
+                    className="text-center py-2.5 rounded-xl bg-plum text-white text-xs font-semibold hover:bg-plum/90 transition-colors"
                   >
                     Sign Up
                   </Link>
                 </div>
               )}
+
               <Link
                 to="/chat"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90 shadow-sm transition-colors"
+                className="w-full text-center py-3 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90 shadow-sm transition-colors flex items-center justify-center space-x-2"
               >
-                Start Conversation
+                <Sparkles className="w-4 h-4 text-rose" />
+                <span>Start Health Conversation</span>
               </Link>
             </div>
           </motion.div>
@@ -189,4 +260,3 @@ export default function Navbar({ onOpenEmergency }) {
     </header>
   )
 }
-
