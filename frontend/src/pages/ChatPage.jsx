@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, lazy, Suspense } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import ReactMarkdown from 'react-markdown'
 import {
   Send,
@@ -52,6 +53,7 @@ function generateMessageId(prefix) {
 }
 
 export default function ChatPage({ initialEmergencyMode = false }) {
+  const shouldReduceMotion = useReducedMotion()
   const { session, user } = useAuth()
   const location = useLocation()
   const isEmergencyMode =
@@ -418,7 +420,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
         <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
           <Link
             to="/"
-            className="p-1.5 sm:p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/60 transition-colors shrink-0"
+            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/60 transition-colors shrink-0"
             title="Back to Landing Page"
             aria-label="Back to Landing Page"
           >
@@ -482,7 +484,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
 
           <button
             onClick={handleResetChat}
-            className="p-1.5 sm:p-2 rounded-xl text-plum/60 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs flex items-center space-x-1 shrink-0"
+            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/60 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs flex items-center space-x-1 shrink-0"
             title="Start fresh conversation"
           >
             <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -492,7 +494,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
           {/* Permanent Call 112 Button */}
           <a
             href="tel:112"
-            className="flex items-center space-x-1 sm:space-x-1.5 bg-emergency-red text-white text-xs font-bold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md hover:bg-red-700 transition-all active:scale-95 whitespace-nowrap shrink-0"
+            className="btn-interactive flex items-center space-x-1 sm:space-x-1.5 bg-emergency-red text-white text-xs font-bold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md hover:bg-red-700 transition-all active:scale-95 whitespace-nowrap shrink-0"
             aria-label="Call 112"
           >
             <PhoneCall className="w-3.5 h-3.5 fill-current shrink-0" />
@@ -552,12 +554,21 @@ export default function ChatPage({ initialEmergencyMode = false }) {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Sanctuary Atrium • 3D Stage</span>
             </div>
-            {pedestalFeedback && (
-              <div className="px-2.5 py-1 rounded-full bg-plum/90 backdrop-blur-md text-white text-[10px] font-medium shadow-md flex items-center space-x-1">
-                <Sparkles className="w-3 h-3 text-rose" />
-                <span>Resonance Active</span>
-              </div>
-            )}
+            <AnimatePresence>
+              {pedestalFeedback && (
+                <motion.div
+                  key="mobile-pedestal-feedback"
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.9, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                  className="px-2.5 py-1 rounded-full bg-plum/90 backdrop-blur-md text-white text-[10px] font-medium shadow-md flex items-center space-x-1 animate-subtle-pulse"
+                >
+                  <Sparkles className="w-3 h-3 text-rose" />
+                  <span>Resonance Active</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Interactive touch guidance pill */}
@@ -581,12 +592,21 @@ export default function ChatPage({ initialEmergencyMode = false }) {
 
           {/* Bottom Diagnostic Feedback & Guidance */}
           <div className="pointer-events-auto space-y-2 max-w-sm">
-            {pedestalFeedback && (
-              <div className="p-3 rounded-2xl bg-plum/90 backdrop-blur-md text-white border border-rose/30 shadow-xl text-xs font-medium flex items-center space-x-2.5 animate-bounce">
-                <Sparkles className="w-4 h-4 text-rose" />
-                <span>Harmonic diagnostic resonance active in Solarium</span>
-              </div>
-            )}
+            <AnimatePresence>
+              {pedestalFeedback && (
+                <motion.div
+                  key="desktop-pedestal-feedback"
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.95, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.95, y: 4 }}
+                  transition={{ duration: 0.25 }}
+                  className="p-3 rounded-2xl bg-plum/90 backdrop-blur-md text-white border border-rose/30 shadow-xl text-xs font-medium flex items-center space-x-2.5 animate-subtle-pulse"
+                >
+                  <Sparkles className="w-4 h-4 text-rose" />
+                  <span>Harmonic diagnostic resonance active in Solarium</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-lavender/50 text-[11px] font-medium text-plum/75 shadow-xs">
               <span className="text-rose font-bold">✦</span>
               <span>Interactive 3D Solarium: Diagnostic Pedestal &amp; Holographic Rings</span>
@@ -612,15 +632,22 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                     type="button"
                     onClick={() => setActiveMode(mode.id)}
                     aria-label={`Switch to ${mode.label} mode`}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
+                    className={`relative px-3 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum btn-interactive ${
                       isActive
-                        ? 'bg-plum text-white shadow-sm ring-2 ring-plum/20'
+                        ? 'text-white shadow-sm'
                         : 'bg-white text-plum/80 border border-lavender hover:bg-lavender-light/50'
                     }`}
                     aria-pressed={isActive}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-rose' : 'text-plum/70'}`} />
-                    <span>{mode.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId={shouldReduceMotion ? undefined : 'activeModePill'}
+                        className="absolute inset-0 bg-plum rounded-full ring-2 ring-plum/20 -z-10"
+                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                      />
+                    )}
+                    <Icon className={`w-3.5 h-3.5 relative z-10 ${isActive ? 'text-rose' : 'text-plum/70'}`} />
+                    <span className="relative z-10">{mode.label}</span>
                   </button>
                 )
               })}
@@ -634,8 +661,11 @@ export default function ChatPage({ initialEmergencyMode = false }) {
               const isError = msg.isError
 
               return (
-                <div
+                <motion.div
                   key={msg.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 8, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                   className={`flex items-start space-x-2.5 sm:space-x-3 ${isUser ? 'justify-end' : 'justify-start'}`}
                 >
                   {!isUser && (
@@ -663,7 +693,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                         <div className="pt-2 flex flex-wrap items-center gap-2.5">
                           <a
                             href="tel:112"
-                            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-emergency-red text-white text-xs font-bold shadow hover:bg-red-700 transition-colors"
+                            className="btn-interactive inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-emergency-red text-white text-xs font-bold shadow hover:bg-red-700 transition-colors"
                           >
                             <PhoneCall className="w-3.5 h-3.5 fill-current" />
                             <span>Call 112</span>
@@ -671,7 +701,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
 
                           <Link
                             to="/emergency"
-                            className="px-4 py-2.5 rounded-xl bg-white border border-emergency-red/40 text-emergency-red text-xs font-bold hover:bg-red-50 transition-colors"
+                            className="btn-interactive px-4 py-2.5 rounded-xl bg-white border border-emergency-red/40 text-emergency-red text-xs font-bold hover:bg-red-50 transition-colors"
                           >
                             Emergency First-Aid Guides
                           </Link>
@@ -706,7 +736,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                         <button
                           type="button"
                           onClick={() => handleRetry(msg.failedMessage, msg.failedMode)}
-                          className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-plum text-white text-xs font-semibold shadow hover:bg-plum/90 transition-colors"
+                          className="btn-interactive inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-plum text-white text-xs font-semibold shadow hover:bg-plum/90 transition-colors"
                         >
                           <RefreshCw className="w-3.5 h-3.5 text-rose" />
                           <span>Retry</span>
@@ -781,34 +811,49 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                       <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                   )}
-                </div>
+                </motion.div>
               )
             })}
 
             {/* 4) Typing Indicator & >5s Wait Warning */}
-            {isThinking && (
-              <div data-testid="typing-indicator" aria-live="polite" className="flex items-start space-x-3">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-plum flex items-center justify-center text-white shrink-0 shadow-sm mt-1">
-                  <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose" />
-                </div>
-                <div className="p-4 rounded-2xl bg-white border border-lavender text-plum shadow-xs space-y-2 max-w-sm">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs text-plum/80 font-medium">Dr. Anahitha is formulating guidance</span>
-                    <span className="flex space-x-1 items-center">
-                      <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-bounce" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-bounce [animation-delay:0.2s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-bounce [animation-delay:0.4s]" />
-                    </span>
+            <AnimatePresence>
+              {isThinking && (
+                <motion.div
+                  key="typing-indicator"
+                  data-testid="typing-indicator"
+                  aria-live="polite"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    shouldReduceMotion || (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test')
+                      ? undefined
+                      : { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.16 } }
+                  }
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-start space-x-3"
+                >
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-plum flex items-center justify-center text-white shrink-0 shadow-sm mt-1">
+                    <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose" />
                   </div>
+                  <div className="p-4 rounded-2xl bg-white border border-lavender text-plum shadow-xs space-y-2 max-w-sm">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-xs text-plum/80 font-medium">Dr. Anahitha is formulating guidance</span>
+                      <span className="flex space-x-1 items-center">
+                        <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-typing-dot" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-typing-dot [animation-delay:200ms]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-plum/60 animate-typing-dot [animation-delay:400ms]" />
+                      </span>
+                    </div>
 
-                  {waitDuration >= 5 && (
-                    <p data-testid="slow-warning" className="text-xs text-plum/70 italic font-medium pt-1 border-t border-lavender/30">
-                      Still thinking, this can take up to 15 seconds.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
+                    {waitDuration >= 5 && (
+                      <p data-testid="slow-warning" className="text-xs text-plum/70 italic font-medium pt-1 border-t border-lavender/30">
+                        Still thinking, this can take up to 15 seconds.
+                      </p>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Suggestion Chips when only welcome message is present */}
             {messages.length === 1 && !isThinking && (
@@ -819,20 +864,27 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                 </span>
                 <div className="grid grid-cols-1 gap-2">
                   {STARTER_PROMPTS.map((prompt, idx) => (
-                    <button
+                    <motion.button
                       key={idx}
                       type="button"
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        delay: shouldReduceMotion ? 0 : idx * 0.04,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       onClick={() => {
                         setActiveMode(prompt.mode)
                         handleSendMessage(prompt.text, prompt.mode)
                       }}
-                      className="p-3 rounded-2xl bg-white border border-lavender hover:bg-blush/40 hover:border-rose/30 transition-all text-left text-xs font-medium text-plum shadow-xs group"
+                      className="btn-interactive p-3 rounded-2xl bg-white border border-lavender hover:bg-blush/40 hover:border-rose/30 transition-all text-left text-xs font-medium text-plum shadow-xs group"
                     >
                       <span className="block text-[10px] uppercase font-bold text-plum/50 group-hover:text-plum mb-0.5">
                         {MODES.find((m) => m.id === prompt.mode)?.label}
                       </span>
                       <span>{prompt.text}</span>
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </div>
@@ -844,43 +896,57 @@ export default function ChatPage({ initialEmergencyMode = false }) {
           {/* 1) Sticky Input Composer with Mic & 1000-character Counter */}
           <div className="shrink-0 p-2.5 sm:p-3.5 bg-white/95 backdrop-blur-md border-t border-lavender/60">
             {/* Listening Indicator with Animated Pulse */}
-            {isListening && (
-              <div
-                data-testid="listening-indicator"
-                aria-live="polite"
-                className="flex items-center space-x-2 px-3.5 py-2.5 bg-blush/80 rounded-xl mb-2 text-xs font-semibold text-plum border border-rose/40 animate-pulse shadow-xs"
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-emergency-red animate-ping" />
-                <Mic className="w-4 h-4 text-emergency-red shrink-0" />
-                <span>Listening... speak clearly in English</span>
-                <button
-                  type="button"
-                  onClick={stopListening}
-                  className="ml-auto text-[11px] font-bold underline text-plum hover:text-emergency-red"
+            <AnimatePresence>
+              {isListening && (
+                <motion.div
+                  key="listening-indicator"
+                  data-testid="listening-indicator"
+                  aria-live="polite"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: 4 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex items-center space-x-2 px-3.5 py-2.5 bg-blush/80 rounded-xl mb-2 text-xs font-semibold text-plum border border-rose/40 animate-pulse shadow-xs"
                 >
-                  Stop
-                </button>
-              </div>
-            )}
+                  <span className="w-2.5 h-2.5 rounded-full bg-emergency-red animate-ping" />
+                  <Mic className="w-4 h-4 text-emergency-red shrink-0" />
+                  <span>Listening... speak clearly in English</span>
+                  <button
+                    type="button"
+                    onClick={stopListening}
+                    className="ml-auto text-[11px] font-bold underline text-plum hover:text-emergency-red btn-interactive"
+                  >
+                    Stop
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Voice Error Banner (e.g. Permission Denied) */}
-            {speechError && (
-              <div
-                data-testid="voice-error-banner"
-                role="alert"
-                className="flex items-center justify-between px-3.5 py-2 bg-amber-50 rounded-xl mb-2 text-xs text-amber-900 border border-amber-300 shadow-xs"
-              >
-                <span>{speechError}</span>
-                <button
-                  type="button"
-                  onClick={() => setSpeechError(null)}
-                  className="text-amber-800 font-bold ml-2 text-sm hover:text-plum"
-                  aria-label="Dismiss error"
+            <AnimatePresence>
+              {speechError && (
+                <motion.div
+                  key="voice-error-banner"
+                  data-testid="voice-error-banner"
+                  role="alert"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: 4 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex items-center justify-between px-3.5 py-2 bg-amber-50 rounded-xl mb-2 text-xs text-amber-900 border border-amber-300 shadow-xs"
                 >
-                  ×
-                </button>
-              </div>
-            )}
+                  <span>{speechError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSpeechError(null)}
+                    className="text-amber-800 font-bold ml-2 text-sm hover:text-plum btn-interactive"
+                    aria-label="Dismiss error"
+                  >
+                    ×
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <form
               onSubmit={(e) => {
@@ -907,7 +973,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                     onClick={isListening ? stopListening : startListening}
                     disabled={isThinking}
                     data-testid="mic-button"
-                    className={`p-2.5 sm:p-3 rounded-xl transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
+                    className={`btn-interactive p-2.5 sm:p-3 rounded-xl transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
                       isListening
                         ? 'bg-emergency-red text-white hover:bg-red-700 animate-pulse'
                         : 'bg-lavender-light text-plum hover:bg-lavender hover:text-plum'
@@ -926,7 +992,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                 <button
                   type="submit"
                   disabled={!inputMessage.trim() || isThinking}
-                  className="p-2.5 sm:p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                  className="btn-interactive p-2.5 sm:p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
                   aria-label="Send message"
                 >
                   <Send className="w-4 h-4 text-rose" />
