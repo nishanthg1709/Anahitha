@@ -218,13 +218,6 @@ export default function EnvironmentCanvas({ className = '', style = {}, onHoverC
     }
   }, [])
 
-  // Sync framing updates dynamically if route or prop changes
-  useEffect(() => {
-    if (controllerRef.current && framing && typeof controllerRef.current.setFraming === 'function') {
-      controllerRef.current.setFraming(framing)
-    }
-  }, [framing])
-
   // User toggle handler to pause or resume motion tracking
   const handleToggleMotion = useCallback(() => {
     if (motionState === 'active') {

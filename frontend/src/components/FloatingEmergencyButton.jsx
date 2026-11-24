@@ -14,10 +14,10 @@ export default function FloatingEmergencyButton() {
   }
 
   return (
-    <aside aria-label="Quick Emergency Helpline" className="fixed bottom-6 right-6 z-50">
+    <aside aria-label="Quick Emergency Helpline" className="fixed bottom-6 right-6 safe-bottom-floating z-50">
       <Link
         to="/emergency"
-        className="btn-interactive group flex items-center space-x-2.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-full bg-emergency-red text-white font-bold text-xs sm:text-sm shadow-2xl shadow-emergency-red/40 hover:bg-red-700 hover:shadow-red-700/50"
+        className="btn-interactive group flex items-center space-x-2.5 px-4 py-3 sm:px-5 sm:py-3.5 rounded-full bg-emergency-red text-white font-bold text-xs sm:text-sm shadow-2xl shadow-emergency-red/40 hover:bg-red-700 hover:shadow-red-700/50 min-h-[44px]"
         aria-label="Open emergency help and call 112"
       >
         <span className="relative flex h-3.5 w-3.5 shrink-0">

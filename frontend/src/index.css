@@ -210,6 +210,16 @@ body {
   outline-color: var(--color-plum, #3A2A5E);
 }
 
+/* Safe-area insets utilities for mobile/notched screens */
+.safe-pb-composer {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+}
+
+.safe-bottom-floating {
+  bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
+  right: max(1.5rem, env(safe-area-inset-right, 1.5rem));
+}
+
 /* Fallback for no-js */
 html.no-js .reveal-on-scroll,
 html.no-js .reveal-group .reveal-item {

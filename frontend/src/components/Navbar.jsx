@@ -160,7 +160,7 @@ export default function Navbar({ onOpenEmergency }) {
           <div className="flex items-center space-x-2 lg:hidden">
             <button
               onClick={onOpenEmergency}
-              className="bg-emergency-red text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 shadow-sm"
+              className="bg-emergency-red text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 shadow-sm min-h-[38px]"
               aria-label="Emergency help modal"
             >
               <Phone className="w-3 h-3 fill-current" />
@@ -169,7 +169,7 @@ export default function Navbar({ onOpenEmergency }) {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-plum hover:bg-lavender-light focus-visible:outline-2 focus-visible:outline-plum"
+              className="p-2 sm:p-2.5 rounded-xl text-plum hover:bg-lavender-light focus-visible:outline-2 focus-visible:outline-plum min-w-[44px] min-h-[44px] flex items-center justify-center"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}

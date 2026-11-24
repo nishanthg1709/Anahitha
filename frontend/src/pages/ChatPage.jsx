@@ -420,7 +420,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
         <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
           <Link
             to="/"
-            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/60 transition-colors shrink-0"
+            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/70 hover:text-plum hover:bg-lavender-light/60 transition-colors shrink-0 min-w-[38px] min-h-[38px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center"
             title="Back to Landing Page"
             aria-label="Back to Landing Page"
           >
@@ -484,7 +484,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
 
           <button
             onClick={handleResetChat}
-            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/60 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs flex items-center space-x-1 shrink-0"
+            className="btn-interactive p-1.5 sm:p-2 rounded-xl text-plum/60 hover:text-plum hover:bg-lavender-light/50 transition-colors text-xs flex items-center space-x-1 shrink-0 min-h-[38px] sm:min-h-[44px]"
             title="Start fresh conversation"
           >
             <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -494,7 +494,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
           {/* Permanent Call 112 Button */}
           <a
             href="tel:112"
-            className="btn-interactive flex items-center space-x-1 sm:space-x-1.5 bg-emergency-red text-white text-xs font-bold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md hover:bg-red-700 transition-all active:scale-95 whitespace-nowrap shrink-0"
+            className="btn-interactive flex items-center space-x-1 sm:space-x-1.5 bg-emergency-red text-white text-xs font-bold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-md hover:bg-red-700 transition-all active:scale-95 whitespace-nowrap shrink-0 min-h-[38px] sm:min-h-[44px]"
             aria-label="Call 112"
           >
             <PhoneCall className="w-3.5 h-3.5 fill-current shrink-0" />
@@ -894,7 +894,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
           </div>
 
           {/* 1) Sticky Input Composer with Mic & 1000-character Counter */}
-          <div className="shrink-0 p-2.5 sm:p-3.5 bg-white/95 backdrop-blur-md border-t border-lavender/60">
+          <div className="shrink-0 p-2.5 sm:p-3.5 safe-pb-composer bg-white/95 backdrop-blur-md border-t border-lavender/60">
             {/* Listening Indicator with Animated Pulse */}
             <AnimatePresence>
               {isListening && (
@@ -973,7 +973,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                     onClick={isListening ? stopListening : startListening}
                     disabled={isThinking}
                     data-testid="mic-button"
-                    className={`btn-interactive p-2.5 sm:p-3 rounded-xl transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
+                    className={`btn-interactive p-2.5 sm:p-3 rounded-xl transition-all shrink-0 shadow-sm min-w-[42px] min-h-[42px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum ${
                       isListening
                         ? 'bg-emergency-red text-white hover:bg-red-700 animate-pulse'
                         : 'bg-lavender-light text-plum hover:bg-lavender hover:text-plum'
@@ -992,7 +992,7 @@ export default function ChatPage({ initialEmergencyMode = false }) {
                 <button
                   type="submit"
                   disabled={!inputMessage.trim() || isThinking}
-                  className="btn-interactive p-2.5 sm:p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                  className="btn-interactive p-2.5 sm:p-3 rounded-xl bg-plum text-white hover:bg-plum/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 shadow-sm min-w-[42px] min-h-[42px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
                   aria-label="Send message"
                 >
                   <Send className="w-4 h-4 text-rose" />
