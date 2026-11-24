@@ -81,7 +81,7 @@ export default function AboutSection() {
             return (
               <div
                 key={pillar.title}
-                className={`reveal-item stagger-${idx + 1} rounded-3xl p-6 sm:p-8 border shadow-sm backdrop-blur-md transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ${pillar.accent}`}
+                className={`reveal-item stagger-${idx + 1} card-interactive rounded-3xl p-6 sm:p-8 border shadow-sm backdrop-blur-md ${pillar.accent}`}
               >
                 <div className="flex items-center justify-between pb-6">
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs ${pillar.iconBg}`}>

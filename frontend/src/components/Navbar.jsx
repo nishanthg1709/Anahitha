@@ -56,6 +56,19 @@ export default function Navbar({ onOpenEmergency }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileMenuOpen])
 
+  // Prevent background scroll when mobile drawer is open, restoring exact previous inline overflow
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    if (!mobileMenuOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [mobileMenuOpen])
+
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8FD]/85 backdrop-blur-md border-b border-lavender/40 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -87,13 +100,20 @@ export default function Navbar({ onOpenEmergency }) {
                 <a
                   key={link.name}
                   href={link.href}
-                  className={`text-xs xl:text-sm font-semibold px-3 py-1.5 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 ${
+                  className={`relative text-xs xl:text-sm font-semibold px-3.5 py-1.5 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 btn-interactive ${
                     isActive
-                      ? 'bg-lavender-light text-plum shadow-xs'
+                      ? 'text-plum'
                       : 'text-plum/70 hover:text-plum hover:bg-white/80'
                   }`}
                 >
-                  {link.name}
+                  {isActive && (
+                    <motion.span
+                      layoutId={shouldReduceMotion ? undefined : 'activeNavSection'}
+                      className="absolute inset-0 bg-lavender-light rounded-full shadow-xs -z-10"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <span className="relative z-10">{link.name}</span>
                 </a>
               )
             })}
@@ -170,8 +190,12 @@ export default function Navbar({ onOpenEmergency }) {
             aria-label="Mobile Navigation Menu"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: 'easeInOut' }}
+            exit={
+              shouldReduceMotion || (typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test')
+                ? undefined
+                : { opacity: 0, height: 0, transition: { duration: 0.18, ease: 'easeInOut' } }
+            }
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="lg:hidden overflow-hidden bg-white/98 backdrop-blur-xl border-b border-lavender px-4 pt-3 pb-6 space-y-3 shadow-xl"
           >
             <nav className="space-y-1">
@@ -182,7 +206,7 @@ export default function Navbar({ onOpenEmergency }) {
                     key={link.name}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors btn-interactive ${
                       isActive
                         ? 'bg-lavender-light text-plum'
                         : 'text-plum/80 hover:bg-lavender-light/50'
@@ -200,28 +224,28 @@ export default function Navbar({ onOpenEmergency }) {
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors btn-interactive"
                   >
                     Dashboard
                   </Link>
                   <Link
                     to="/history"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors btn-interactive"
                   >
                     Conversation History
                   </Link>
                   <Link
                     to="/profile"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors btn-interactive"
                   >
                     Profile
                   </Link>
                   <Link
                     to="/settings"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors"
+                    className="block px-3.5 py-2 rounded-xl text-sm font-semibold text-plum hover:bg-lavender-light transition-colors btn-interactive"
                   >
                     Settings
                   </Link>
@@ -231,14 +255,14 @@ export default function Navbar({ onOpenEmergency }) {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2.5 rounded-xl border border-lavender text-plum text-xs font-semibold hover:bg-lavender-light transition-colors"
+                    className="text-center py-2.5 rounded-xl border border-lavender text-plum text-xs font-semibold hover:bg-lavender-light transition-colors btn-interactive"
                   >
                     Log In
                   </Link>
                   <Link
                     to="/signup"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2.5 rounded-xl bg-plum text-white text-xs font-semibold hover:bg-plum/90 transition-colors"
+                    className="text-center py-2.5 rounded-xl bg-plum text-white text-xs font-semibold hover:bg-plum/90 transition-colors btn-interactive"
                   >
                     Sign Up
                   </Link>
@@ -248,7 +272,7 @@ export default function Navbar({ onOpenEmergency }) {
               <Link
                 to="/chat"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-3 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90 shadow-sm transition-colors flex items-center justify-center space-x-2"
+                className="btn-interactive w-full text-center py-3 rounded-xl bg-plum text-white text-sm font-semibold hover:bg-plum/90 shadow-sm transition-colors flex items-center justify-center space-x-2"
               >
                 <Sparkles className="w-4 h-4 text-rose" />
                 <span>Start Health Conversation</span>

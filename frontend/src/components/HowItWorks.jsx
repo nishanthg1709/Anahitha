@@ -67,7 +67,7 @@ export default function HowItWorks() {
             return (
               <div
                 key={step.num}
-                className={`reveal-item stagger-${idx + 1} relative rounded-3xl bg-white border border-lavender/60 p-6 sm:p-8 shadow-sm flex flex-col justify-between transition-all duration-300 hover:shadow-md hover:border-lavender`}
+                className={`reveal-item stagger-${idx + 1} card-interactive relative rounded-3xl bg-white border border-lavender/60 p-6 sm:p-8 shadow-sm flex flex-col justify-between`}
               >
                 {/* Step Header */}
                 <div>
@@ -109,7 +109,7 @@ export default function HowItWorks() {
         <div className="reveal-group text-center pt-12 sm:pt-16">
           <Link
             to="/chat"
-            className="reveal-item inline-flex items-center space-x-2.5 px-8 py-3.5 rounded-full bg-plum text-white font-semibold text-sm shadow-md shadow-plum/20 hover:bg-plum/90 hover:shadow-lg transition-all duration-200 group"
+            className="reveal-item btn-interactive inline-flex items-center space-x-2.5 px-8 py-3.5 rounded-full bg-plum text-white font-semibold text-sm shadow-md shadow-plum/20 hover:bg-plum/90 hover:shadow-lg transition-all duration-200 group"
           >
             <span>Experience Dr. Anahitha</span>
             <ArrowRight className="w-4 h-4 text-rose transition-transform duration-200 group-hover:translate-x-1" />

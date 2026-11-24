@@ -106,7 +106,7 @@ export default function Features() {
             return (
               <div
                 key={feature.title}
-                className={`reveal-item ${staggerClass} card-interactive group rounded-3xl p-6 sm:p-7 bg-white border ${feature.borderColor} shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-full`}
+                className={`reveal-item ${staggerClass} card-interactive group rounded-3xl p-6 sm:p-7 bg-white border ${feature.borderColor} shadow-xs flex flex-col justify-between h-full`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">

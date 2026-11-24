@@ -89,7 +89,7 @@ export default function FaqSection() {
                   aria-expanded={isOpen}
                   aria-controls={`faq-answer-${idx}`}
                   id={`faq-question-${idx}`}
-                  className="w-full py-4.5 px-6 text-left flex items-center justify-between space-x-4 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 rounded-2xl"
+                  className="btn-interactive w-full py-4.5 px-6 text-left flex items-center justify-between space-x-4 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 rounded-2xl"
                 >
                   <span className="font-serif text-base sm:text-lg font-bold text-plum">
                     {faq.question}

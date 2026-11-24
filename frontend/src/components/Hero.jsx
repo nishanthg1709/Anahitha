@@ -112,9 +112,9 @@ export default function Hero() {
 
               <a
                 href="#capabilities"
-                className="btn-interactive inline-flex items-center justify-center space-x-2 px-6 py-4 rounded-full border border-plum/20 bg-white/70 text-plum font-semibold text-base hover:bg-lavender-light hover:border-lavender transition-all duration-200"
+                className="btn-interactive group inline-flex items-center justify-center space-x-2 px-6 py-4 rounded-full border border-plum/20 bg-white/70 text-plum font-semibold text-base hover:bg-lavender-light hover:border-lavender transition-all duration-200"
               >
-                <Compass className="w-4 h-4 text-plum" />
+                <Compass className="w-4 h-4 text-plum transition-transform duration-300 group-hover:rotate-45" />
                 <span>Explore Capabilities</span>
               </a>
             </div>
