@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, HelpCircle } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useScrollReveal } from '../hooks/useScrollReveal'
+import { MaskedHeading, MaskedReveal, FadeUp } from './reveal/EditorialReveal'
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState(0) // Default first FAQ open
@@ -27,17 +28,17 @@ export default function FaqSection() {
     {
       question: 'How is my personal health information protected?',
       answer:
-        'Your conversations are transmitted securely via TLS 1.3 encryption and stored with strict database isolation. We never sell, share, or monetize health data to advertising brokers or insurers. You retain full data sovereignty with one-click conversation and account deletion in Settings.',
+        'We never sell, rent, or share personal health inquiries with commercial advertisers or data brokers. To operate the service, in-flight prompts are processed by Google AI Studio (Gemini API) to generate responses, and Firebase handles authentication. For signed-in users, conversation history is stored in Supabase PostgreSQL (isolated by user ID), where you can delete individual chats or wipe all application data in Settings. Guest sessions are never stored on any database. Because prompts are processed by cloud AI endpoints, please never enter real names, government IDs, or sensitive medical records.',
     },
     {
       question: 'Can I use voice dictation to converse with ANAHITHA?',
       answer:
-        'Yes. ANAHITHA supports accessible hands-free Speech-to-Text voice dictation powered by browser-native Web Speech recognition. In the chat interface, tap the microphone button to convert your spoken words directly into text.',
+        'Yes. In supported browsers (such as Chrome, Edge, and Safari), ANAHITHA provides hands-free Speech-to-Text voice dictation powered by the browser Web Speech API. Tap the microphone button in chat to transcribe your voice directly into the input box before sending.',
     },
     {
-      question: 'How does the 3D Sanctuary Solarium work on desktop and mobile?',
+      question: 'How does ANAHITHA work on desktop and mobile?',
       answer:
-        'The Sanctuary Solarium is a procedural Three.js WebGL clinical environment with PBR materials and circadian dawn illumination. On mobile devices with a gyroscope, you can opt into motion tilt parallax. If your operating system has prefers-reduced-motion enabled, animations gracefully freeze into a static, calm presentation.',
+        'ANAHITHA is a modern, responsive web application designed for fast, seamless performance across all modern browsers, laptops, tablets, and smartphones. It features accessible voice dictation, intuitive clinical mode switching, and respects your device accessibility and motion preferences automatically.',
     },
   ]
 
@@ -49,35 +50,41 @@ export default function FaqSection() {
     <section
       ref={sectionRef}
       id="faq"
-      className="py-16 sm:py-24 bg-gradient-to-b from-[#FAF8FD] via-lavender-light/15 to-[#FAF8FD] relative scroll-mt-20 overflow-hidden"
+      className="py-16 sm:py-24 bg-gradient-to-b from-[#FAF8FD] via-lavender-light/15 to-[#FAF8FD] relative scroll-mt-20 lg:scroll-mt-24 overflow-hidden"
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="reveal-group text-center space-y-4">
-          <div className="reveal-item inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-white border border-lavender/60 shadow-xs">
-            <HelpCircle className="w-3.5 h-3.5 text-plum" />
-            <span className="text-xs font-semibold tracking-wide uppercase text-plum">
-              Frequently Asked Questions
-            </span>
-          </div>
+        {/* Section Header with Masked Reveal */}
+        <div className="text-center space-y-4">
+          <MaskedReveal delay={0.02}>
+            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-white border border-lavender/60 shadow-xs">
+              <HelpCircle className="w-3.5 h-3.5 text-plum" />
+              <span className="typo-eyebrow text-xs font-semibold tracking-wider uppercase text-plum">
+                Frequently Asked Questions
+              </span>
+            </div>
+          </MaskedReveal>
 
-          <h2 className="reveal-item stagger-1 font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-plum tracking-tight">
-            Clear Answers on Care &amp; Capabilities
-          </h2>
+          <MaskedHeading
+            as="h2"
+            delay={0.06}
+            stagger={0.1}
+            className="typo-section-heading font-sans text-3xl sm:text-4xl lg:text-5xl font-bold text-plum tracking-tight leading-[1.15]"
+            lines={['Clear Answers on Care & Capabilities']}
+          />
 
-          <p className="reveal-item reveal-fade stagger-2 text-base sm:text-lg text-plum/80 leading-relaxed font-normal">
+          <FadeUp delay={0.16} as="p" className="typo-subheading text-base sm:text-lg text-plum/85 leading-relaxed font-normal">
             Understand the boundaries, privacy protocols, and technical architecture behind Dr. Anahitha.
-          </p>
+          </FadeUp>
         </div>
 
-        {/* FAQ Accordion List */}
-        <div className="reveal-group pt-12 space-y-3.5">
+        {/* FAQ Accordion List - Immediate interactive responsiveness */}
+        <div className="pt-12 space-y-3.5">
           {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx
             return (
               <div
                 key={faq.question}
-                className={`reveal-item stagger-${Math.min(idx + 1, 4)} rounded-2xl border transition-all duration-200 ${
+                className={`rounded-2xl border transition-all duration-200 ${
                   isOpen
                     ? 'bg-white border-lavender shadow-sm ring-1 ring-lavender/30'
                     : 'bg-white/70 border-lavender/50 hover:bg-white hover:border-lavender'
@@ -91,7 +98,7 @@ export default function FaqSection() {
                   id={`faq-question-${idx}`}
                   className="btn-interactive w-full py-4.5 px-6 text-left flex items-center justify-between space-x-4 focus-visible:outline-2 focus-visible:outline-plum focus-visible:outline-offset-2 rounded-2xl"
                 >
-                  <span className="font-serif text-base sm:text-lg font-bold text-plum">
+                  <span className="font-sans text-base sm:text-lg font-semibold text-plum">
                     {faq.question}
                   </span>
                   <div
@@ -115,12 +122,12 @@ export default function FaqSection() {
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{
-                        duration: shouldReduceMotion ? 0 : 0.22,
-                        ease: 'easeInOut',
+                        duration: shouldReduceMotion ? 0 : 0.25,
+                        ease: [0.16, 1, 0.3, 1],
                       }}
                       className="overflow-hidden"
                     >
-                      <div className="px-6 pb-5 pt-1 text-sm sm:text-base text-plum/75 leading-relaxed border-t border-lavender/30 mt-1">
+                      <div className="px-6 pb-5 pt-1 typo-body-secondary text-sm sm:text-base text-plum/85 leading-relaxed font-normal border-t border-lavender/30">
                         {faq.answer}
                       </div>
                     </motion.div>

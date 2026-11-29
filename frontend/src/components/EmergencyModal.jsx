@@ -72,7 +72,7 @@ export default function EmergencyModal({ isOpen, onClose }) {
                   <ShieldAlert className="w-7 h-7 text-white" />
                 </div>
                 <div>
-                  <h3 id="emergency-modal-title" className="text-xl font-bold font-serif tracking-wide">
+                  <h3 id="emergency-modal-title" className="text-xl font-bold font-sans tracking-wide">
                     Emergency Medical Notice
                   </h3>
                   <p className="text-xs text-white/90 font-medium">
@@ -118,7 +118,7 @@ export default function EmergencyModal({ isOpen, onClose }) {
                       <div className="text-xs uppercase tracking-wider font-semibold text-white/90">
                         National Emergency Number (India)
                       </div>
-                      <div className="text-2xl font-bold font-serif tracking-wide">
+                      <div className="text-2xl font-bold font-sans tracking-wide">
                         Dial 112
                       </div>
                     </div>
@@ -138,7 +138,7 @@ export default function EmergencyModal({ isOpen, onClose }) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-interactive px-5 py-2.5 rounded-full text-xs font-semibold text-plum bg-lavender-light hover:bg-lavender transition-colors focus-visible:outline-2 focus-visible:outline-plum"
+                  className="btn-interactive typo-button px-5 py-2.5 rounded-full text-xs font-semibold text-plum bg-lavender-light hover:bg-lavender transition-colors focus-visible:outline-2 focus-visible:outline-plum"
                 >
                   Close Notice
                 </button>

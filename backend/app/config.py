@@ -23,6 +23,50 @@ def get_gemini_api_key() -> str:
 def is_gemini_api_key_set() -> bool:
     return bool(get_gemini_api_key())
 
+# Groq Configuration (Fallback Provider 1)
+DEFAULT_GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
+def get_groq_model() -> str:
+    return os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip()
+
+def get_groq_api_key() -> str:
+    """Never print or log the key!"""
+    return os.getenv("GROQ_API_KEY", "").strip()
+
+def is_groq_configured() -> bool:
+    return bool(get_groq_api_key())
+
+# OpenAI Configuration (Fallback Provider 2)
+DEFAULT_OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+def get_openai_model() -> str:
+    return os.getenv("OPENAI_MODEL", DEFAULT_OPENAI_MODEL).strip()
+
+def get_openai_api_key() -> str:
+    """Never print or log the key!"""
+    return os.getenv("OPENAI_API_KEY", "").strip()
+
+def is_openai_configured() -> bool:
+    return bool(get_openai_api_key())
+
+# AI Gateway Provider Orchestration Configuration
+DEFAULT_AI_PROVIDER_ORDER_STR: str = "gemini,groq,openai"
+DEFAULT_AI_GATEWAY_TIMEOUT: float = 15.0
+
+def get_ai_provider_order() -> list[str]:
+    """Returns validated, ordered list of AI provider names for gateway orchestration."""
+    raw = os.getenv("AI_PROVIDER_ORDER", DEFAULT_AI_PROVIDER_ORDER_STR)
+    providers = [p.strip().lower() for p in raw.split(",") if p.strip()]
+    return providers if providers else ["gemini", "groq", "openai"]
+
+def get_ai_gateway_timeout() -> float:
+    """Returns the total timeout budget in seconds for the AI gateway across all provider attempts."""
+    try:
+        val = float(os.getenv("AI_GATEWAY_TIMEOUT", str(DEFAULT_AI_GATEWAY_TIMEOUT)))
+        return max(1.0, val)
+    except (ValueError, TypeError):
+        return DEFAULT_AI_GATEWAY_TIMEOUT
+
 # Supabase Configuration
 def get_supabase_url() -> str:
     return os.getenv("SUPABASE_URL", "").strip()

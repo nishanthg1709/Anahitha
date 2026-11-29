@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import Navbar from '../components/Navbar'
 import Hero from '../components/Hero'
-import AboutSection from '../components/AboutSection'
-import Features from '../components/Features'
-import HowItWorks from '../components/HowItWorks'
-import EmergencySection from '../components/EmergencySection'
-import SafetyTrust from '../components/SafetyTrust'
-import FaqSection from '../components/FaqSection'
 import Footer from '../components/Footer'
 import EmergencyModal from '../components/EmergencyModal'
 
@@ -17,38 +11,30 @@ export default function LandingPage() {
   const handleCloseEmergency = () => setIsEmergencyModalOpen(false)
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8FD] text-plum font-sans selection:bg-lavender selection:text-plum overflow-x-hidden">
-      {/* 1) Premium Responsive Navigation with Scroll Spy */}
+    <div className="min-h-screen flex flex-col justify-between bg-soft-lavender text-deep-plum font-sans selection:bg-pale-lilac selection:text-deep-plum overflow-x-clip relative">
+      {/* 2D Ambient Lavender Background Layer */}
+      <div
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+        aria-hidden="true"
+        data-testid="landing-ambient-stage"
+      >
+        <div className="absolute -top-[15%] -left-[10%] w-[55vw] h-[55vw] rounded-full bg-pale-lilac/35 blur-3xl" />
+        <div className="absolute top-[35%] -right-[15%] w-[45vw] h-[45vw] rounded-full bg-lavender-accent/20 blur-3xl" />
+        <div className="absolute bottom-[5%] left-[20%] w-[40vw] h-[40vw] rounded-full bg-soft-lavender/40 blur-3xl" />
+      </div>
+
+      {/* Shared Navigation */}
       <Navbar onOpenEmergency={handleOpenEmergency} />
 
-      {/* Main Content Sections */}
-      <main className="flex-grow">
-        {/* 2) Hero Section with Interactive Sanctuary Solarium Overlay */}
+      {/* Main Content: Single Viewport-Focused 2D Hero & Direct Chat Layout */}
+      <main className="flex-grow flex items-center justify-center relative z-10 w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         <Hero />
-
-        {/* 3) About ANAHITHA & Solarium Biophilic Architecture */}
-        <AboutSection />
-
-        {/* 4) Healthcare Assistance Capabilities */}
-        <Features />
-
-        {/* 5) How ANAHITHA Works (3-Step Progressive Timeline) */}
-        <HowItWorks />
-
-        {/* 6) Prominent 24/7 Emergency Chat & 112 Direct Dial */}
-        <EmergencySection onOpenModal={handleOpenEmergency} />
-
-        {/* 7) Safety, Clinical Boundaries & Privacy Safeguards */}
-        <SafetyTrust />
-
-        {/* 8) Frequently Asked Questions (Accessible Accordion) */}
-        <FaqSection />
       </main>
 
-      {/* 9) Comprehensive Sitemap & Clinical Disclaimer Footer */}
+      {/* Shared Footer */}
       <Footer onOpenEmergency={handleOpenEmergency} />
 
-      {/* Modal triggered by any Emergency CTA */}
+      {/* Emergency Modal */}
       <EmergencyModal
         isOpen={isEmergencyModalOpen}
         onClose={handleCloseEmergency}

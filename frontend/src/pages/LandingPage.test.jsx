@@ -4,12 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
 import LandingPage from './LandingPage'
 
-// Mock EnvironmentCanvas to avoid heavy WebGL in JSDOM
-vi.mock('../components/environment/EnvironmentCanvas', () => ({
-  default: () => <div data-testid="mock-environment-canvas">3D Sanctuary Solarium Mock</div>,
-}))
-
-describe('LandingPage & Phase 7 UI Overlay', () => {
+describe('LandingPage Minimal Single Viewport Layout', () => {
   beforeEach(() => {
     // Mock matchMedia
     window.matchMedia = vi.fn().mockImplementation((query) => ({
@@ -44,40 +39,52 @@ describe('LandingPage & Phase 7 UI Overlay', () => {
       </AuthProvider>
     )
 
-  it('renders all core Phase 7 sections and anchors', () => {
+  it('renders the minimal landing layout with headline, supporting sentence, CTA, and Dr. Anahitha image', () => {
     const { container } = renderLandingPage()
 
-    // Anchors
+    // Navbar, Hero (#sanctuary), and 2D background are present
+    expect(container.querySelector('nav[aria-label="Main Navigation"]')).toBeTruthy()
     expect(container.querySelector('#sanctuary')).toBeTruthy()
-    expect(container.querySelector('#about')).toBeTruthy()
-    expect(container.querySelector('#capabilities')).toBeTruthy()
-    expect(container.querySelector('#how-it-works')).toBeTruthy()
-    expect(container.querySelector('#emergency-chat')).toBeTruthy()
-    expect(container.querySelector('#safety')).toBeTruthy()
-    expect(container.querySelector('#faq')).toBeTruthy()
+    expect(container.querySelector('[data-testid="landing-ambient-stage"]')).toBeTruthy()
+    expect(container.querySelector('[data-testid="character-stage"]')).toBeTruthy()
+    expect(container.querySelector('footer')).toBeTruthy()
 
-    // Core branding and headers
+    // Verified: vertically stacked promotional sections are absent
+    expect(container.querySelector('#manifesto')).toBeNull()
+    expect(container.querySelector('#about')).toBeNull()
+    expect(container.querySelector('#capabilities')).toBeNull()
+    expect(container.querySelector('#how-it-works')).toBeNull()
+    expect(container.querySelector('#safety')).toBeNull()
+    expect(container.querySelector('#faq')).toBeNull()
+
+    // Core branding and minimal hero headline
     expect(screen.getAllByText('ANAHITHA').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/Your Clinical Sanctuary for Conversational Healthcare/i)).toBeTruthy()
-    expect(screen.getByText(/A Compassionate Sanctuary for Health Discovery/i)).toBeTruthy()
-    expect(screen.getByText(/How Dr. Anahitha Can Assist You/i)).toBeTruthy()
-    expect(screen.getByText(/How ANAHITHA Works/i)).toBeTruthy()
-    expect(screen.getByText(/Clear Answers on Care & Capabilities/i)).toBeTruthy()
+    expect(screen.getByText('Your Health, With a Little More Care.')).toBeTruthy()
+    expect(screen.getByText('Meet Dr. Anahitha, your AI healthcare companion.')).toBeTruthy()
+
+    // Prominent CTA
+    const chatCtas = screen.getAllByRole('link', { name: /Start Health Chat/i })
+    expect(chatCtas.length).toBeGreaterThanOrEqual(1)
+    expect(chatCtas.some((el) => el.getAttribute('href') === '/chat')).toBe(true)
+
+    // Approved character image
+    const characterImg = screen.getByAltText(/Dr. Anahitha - Virtual AI Healthcare Companion/i)
+    expect(characterImg).toBeTruthy()
+    expect(characterImg.getAttribute('src')).toBe('/dr-anahitha.png')
   })
 
-  it('renders desktop navigation links with correct anchor targets', () => {
+  it('renders desktop navigation links with correct multi-page route targets', () => {
     const { container } = renderLandingPage()
     const nav = container.querySelector('nav[aria-label="Main Navigation"]')
     expect(nav).toBeTruthy()
 
     const links = nav.querySelectorAll('a')
     const hrefs = Array.from(links).map((l) => l.getAttribute('href'))
-    expect(hrefs).toContain('#sanctuary')
-    expect(hrefs).toContain('#about')
-    expect(hrefs).toContain('#capabilities')
-    expect(hrefs).toContain('#how-it-works')
-    expect(hrefs).toContain('#safety')
-    expect(hrefs).toContain('#faq')
+    expect(hrefs).toContain('/')
+    expect(hrefs).toContain('/about')
+    expect(hrefs).toContain('/features')
+    expect(hrefs).toContain('/how-it-works')
+    expect(hrefs).toContain('/safety')
   })
 
   it('toggles mobile menu drawer and closes on Escape key', async () => {
@@ -100,27 +107,6 @@ describe('LandingPage & Phase 7 UI Overlay', () => {
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('toggles FAQ accordion items and maintains accessibility attributes', async () => {
-    renderLandingPage()
-
-    const firstQuestion = screen.getByRole('button', {
-      name: /Is Dr\. Anahitha a licensed medical doctor\?/i,
-    })
-    expect(firstQuestion).toBeTruthy()
-    expect(firstQuestion.getAttribute('aria-expanded')).toBe('true') // default open
-
-    const secondQuestion = screen.getByRole('button', {
-      name: /Can ANAHITHA diagnose illnesses or prescribe medications\?/i,
-    })
-    expect(secondQuestion.getAttribute('aria-expanded')).toBe('false')
-
-    // Click second question to open it
-    await act(async () => {
-      fireEvent.click(secondQuestion)
-    })
-    expect(secondQuestion.getAttribute('aria-expanded')).toBe('true')
-  })
-
   it('opens and closes emergency modal from emergency action triggers', async () => {
     const { container } = renderLandingPage()
 
@@ -141,5 +127,26 @@ describe('LandingPage & Phase 7 UI Overlay', () => {
     await act(async () => {
       fireEvent.click(closeBtn)
     })
+  })
+
+  it('verifies chat composer, textarea, and suggested prompts are absent from the landing page', () => {
+    const { container } = renderLandingPage()
+
+    // Verify textarea and chat composer are absent
+    expect(container.querySelector('textarea')).toBeNull()
+    expect(screen.queryByLabelText(/Ask Dr. Anahitha a health question/i)).toBeNull()
+    expect(screen.queryByPlaceholderText(/Ask Dr. Anahitha about symptoms, wellness, or care.../i)).toBeNull()
+
+    // Verify suggested health prompt pills are absent
+    expect(screen.queryByText(/I have a headache\. What should I know\?/i)).toBeNull()
+    expect(screen.queryByText(/Help me understand my symptoms\./i)).toBeNull()
+    expect(screen.queryByText(/How can I improve my sleep\?/i)).toBeNull()
+    expect(screen.queryByText(/What should I discuss with my doctor\?/i)).toBeNull()
+
+    // Verify promotional floating cards are absent
+    expect(container.querySelector('[data-testid="floating-card"]')).toBeNull()
+    expect(screen.queryByText('SAFETY SCREENING')).toBeNull()
+    expect(screen.queryByText('MEDICAL KNOWLEDGE')).toBeNull()
+    expect(screen.queryByText('VISIT PREPARATION')).toBeNull()
   })
 })
